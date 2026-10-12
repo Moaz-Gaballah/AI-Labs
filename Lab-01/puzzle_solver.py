@@ -1,10 +1,9 @@
 from collections import deque
+from sys import path
 
 
 class PuzzleSolver:
-    def __init__(self, initial_state: list[list]):
-        self.initial_state = initial_state
-
+    def __init__(self):
         self._DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         self._GOAL = [[0, 1, 2], [3, 4, 5], [6, 7, 8]]
 
@@ -54,14 +53,15 @@ class PuzzleSolver:
         return neighbours
 
 
-    def solvable(self):
+    @staticmethod
+    def solvable(board):
         """
         the puzzle can only be solved if number of inversion needed is even
         (number of inversion is th number of bigger elements precedes smaller ones)
         """
         inversion_needed = 0
 
-        flatten_parent = [ele for row in self.initial_state for ele in row if ele != 0]
+        flatten_parent = [ele for row in board for ele in row if ele != 0]
         size = len(flatten_parent)
 
         for i in range(size):
@@ -72,7 +72,7 @@ class PuzzleSolver:
         return inversion_needed % 2 == 0
 
 
-    def bfs(self):
+    def bfs(self, board):
         """
         it runs by exploring level by level,
         using queue and push  each node neighbour to
@@ -81,7 +81,7 @@ class PuzzleSolver:
         it save each node as key in dictionary and it's parent is
         the value to keep track of the path
         """
-        parent = self.initial_state
+        parent = board
 
         if not self.solvable(parent):
             print("Not solvable")
@@ -125,14 +125,32 @@ class PuzzleSolver:
                     path[key] = parent_value
                     q.append((neighbour, x, y))
 
-    def dfs(self):
+    def dfs(self, board):
         # TODO: Implement the DFS algorithm.
         pass
 
-    def ids(self):
-        # TODO: Implement the IDS algorithm.
+    def __dls(self, board, limit):
+        # TODO: Implement the DLS algorithm.
         pass
 
-    def a_star(self):
+    def ids(self, board):
+        if not self.solvable(board):
+            print("Not solvable")
+            return
+
+        limit = 0
+
+        while True:
+            result, path_tracker = self.__dls(board, limit)
+
+            if result == "FOUND":
+                print("Solved")
+                break
+
+            limit += 1
+
+        return path_tracker
+
+    def a_star(self, board):
         # TODO: Implement the A* algorithm.
         pass
