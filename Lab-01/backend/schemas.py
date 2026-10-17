@@ -24,7 +24,9 @@ class SolveRequest(BaseModel):
     """
     board: List[List[int]] = Field(..., description="Board a 2d array")
     algorithm: AlgorithmType = Field(..., description="Algorithm to run: BFS, DFS, IDS, ASTAR")
-    heuristic: Optional[HeuristicType]
+    heuristic: Optional[HeuristicType] = Field(
+        default=None, description="Required when algorithm is ASTAR; ignored otherwise"
+    )
 
 
 class Stats(BaseModel):
@@ -37,13 +39,15 @@ class Stats(BaseModel):
 
 class SolveResponse(BaseModel):
     """
-    Defines the structured response of the puzzle solver to the backend.
+    Defines the structured response of the puzzle solver to the frontend.
 
-    :attr moves (list[str]): an ordered list of directional movement strings.
+    :attr moves (list[list[list[int]]]): the ordered sequence of board
+        states from the initial board to the goal board, inclusive —
+        moves[0] is the initial board, moves[-1] is the goal board.
     """
     moves: List[List[List[int]]] = Field(
         ...,
-        description="Sequence of directional move tokens (UP, DOWN, LEFT, RIGHT) required to solve the puzzle"
+        description="Ordered sequence of board states from the initial board to the goal board, inclusive"
     )
     stats: Stats
 
