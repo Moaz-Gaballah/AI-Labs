@@ -31,7 +31,7 @@ class SolveRequest(BaseModel):
 
 class Stats(BaseModel):
     nodes_expanded: int
-    time_s: float
+    time_ms: float
     path_length: int
 
 

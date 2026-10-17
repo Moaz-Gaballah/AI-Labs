@@ -134,6 +134,11 @@
   color: var(--lab-error);
 }
 
+.status--solved {
+  color: var(--lab-success);
+  font-weight: 600;
+}
+
 .stats {
   display: flex;
   flex-direction: column;

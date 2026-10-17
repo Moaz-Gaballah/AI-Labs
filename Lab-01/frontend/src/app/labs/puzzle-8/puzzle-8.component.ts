@@ -12,6 +12,7 @@ import {
   Heuristic,
   Stats,
   flattenBoard,
+  isSolved,
   nestBoard,
 } from './puzzle.models';
 
@@ -86,12 +87,37 @@ export class Puzzle8Component implements OnDestroy {
     this.selectedAlgorithm = algorithm;
   }
 
+  /** True the moment the board itself (not any search result) already
+   *  matches a goal layout — checked client-side so an already-solved
+   *  board never even reaches the backend. */
+  get isAlreadySolved(): boolean {
+    return this.boardValid && isSolved(this.board);
+  }
+
   get canSolve(): boolean {
-    return this.boardValid && !!this.selectedAlgorithm && !this.solving && !this.animating;
+    return (
+      this.boardValid &&
+      !!this.selectedAlgorithm &&
+      !this.solving &&
+      !this.animating &&
+      !this.isAlreadySolved
+    );
   }
 
   solve() {
-    if (!this.canSolve || !this.selectedAlgorithm) return;
+    if (!this.selectedAlgorithm || this.solving || this.animating) return;
+
+    // Short-circuit entirely on the frontend — no request is sent for a
+    // board that's already a goal state.
+    if (this.isAlreadySolved) {
+      this.error = null;
+      this.stats = null;
+      this.solutionBoards = [];
+      this.stepIndex = 0;
+      return;
+    }
+
+    if (!this.canSolve) return;
 
     const algorithm = this.selectedAlgorithm;
     this.stopAnimation();

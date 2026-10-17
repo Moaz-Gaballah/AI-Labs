@@ -33,11 +33,12 @@
         {{ solving ? 'Solving…' : 'Solve' }}
       </button>
 
+      <p class="status status--solved" *ngIf="isAlreadySolved">This board is already solved.</p>
       <p class="status status--error" *ngIf="error">{{ error }}</p>
 
       <div class="stats" *ngIf="stats">
         <div><span>Nodes expanded</span><strong>{{ stats.nodes_expanded }}</strong></div>
-        <div><span>Time</span><strong>{{ stats.time_s }} sec</strong></div>
+        <div><span>Time</span><strong>{{ stats.time_ms }} ms</strong></div>
         <div><span>Path length</span><strong>{{ stats.path_length }}</strong></div>
       </div>
 
