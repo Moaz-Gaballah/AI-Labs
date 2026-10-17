@@ -29,14 +29,6 @@
         </select>
       </div>
 
-      <div class="control-row">
-        <label class="control-label">Response mode</label>
-        <select class="lab-select" [(ngModel)]="responseMode">
-          <option value="full">Full response</option>
-          <option value="stream">Stream (SSE)</option>
-        </select>
-      </div>
-
       <button class="lab-btn solve-btn" [disabled]="!canSolve" (click)="solve()">
         {{ solving ? 'Solving…' : 'Solve' }}
       </button>

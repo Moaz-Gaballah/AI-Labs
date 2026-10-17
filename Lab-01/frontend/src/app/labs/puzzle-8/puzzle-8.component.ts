@@ -10,9 +10,9 @@ import {
   Algorithm,
   HEURISTIC_LABELS,
   Heuristic,
-  ResponseMode,
   Stats,
   flattenBoard,
+  nestBoard,
 } from './puzzle.models';
 
 const SOLVED_BOARD = [1, 2, 3, 4, 5, 6, 7, 8, 0];
@@ -42,7 +42,6 @@ export class Puzzle8Component implements OnDestroy {
    *  only shows once this is ASTAR. */
   selectedAlgorithm: Algorithm | null = null;
   heuristic: Heuristic = Heuristic.MANHATTAN;
-  responseMode: ResponseMode = 'full';
 
   solving = false;
   animating = false;
@@ -87,44 +86,23 @@ export class Puzzle8Component implements OnDestroy {
     this.solutionBoards = [];
 
     const req = {
-      board: this.board,
+      board: nestBoard(this.board),
       algorithm,
       heuristic: algorithm === Algorithm.ASTAR ? this.heuristic : undefined,
     };
 
-    if (this.responseMode === 'full') {
-      this.puzzleService.solve(req).subscribe({
-        next: (res) => {
-          this.solutionBoards = res.moves.map(flattenBoard);
-          this.stats = res.stats;
-          this.solving = false;
-          this.playAnimation();
-        },
-        error: (err) => {
-          this.error = err?.error?.detail ?? 'Something went wrong solving this board.';
-          this.solving = false;
-        },
-      });
-    } else {
-      // Streamed boards already arrive one at a time — each one is shown
-      // the moment it lands, so there's no separate animation pass needed.
-      const { boards$, stats$ } = this.puzzleService.solveStream(req);
-      boards$.subscribe({
-        next: (board) => {
-          const flat = flattenBoard(board);
-          this.solutionBoards.push(flat);
-          this.board = flat;
-        },
-        error: (err) => {
-          this.error = err?.message ?? 'Streaming connection failed.';
-          this.solving = false;
-        },
-      });
-      stats$.subscribe({
-        next: (stats) => (this.stats = stats),
-        complete: () => (this.solving = false),
-      });
-    }
+    this.puzzleService.solve(req).subscribe({
+      next: (res) => {
+        this.solutionBoards = res.moves.map(flattenBoard);
+        this.stats = res.stats;
+        this.solving = false;
+        this.playAnimation();
+      },
+      error: (err) => {
+        this.error = err?.error?.detail ?? 'Something went wrong solving this board.';
+        this.solving = false;
+      },
+    });
   }
 
   replay() {

@@ -1,18 +1,23 @@
 /**
  * Mirrors backend/schemas.py by hand. If you change schemas.py, update
  * this file to match — there's no codegen step in this project.
+ *
+ * The enum VALUES below must match the backend's AlgorithmType/HeuristicType
+ * string values exactly (Pydantic enum validation is case-sensitive) — they
+ * used to be lowercase here while the backend used uppercase, which made
+ * every request fail with a 422 before it ever reached the solver.
  */
 
 export enum Algorithm {
-  BFS = 'bfs',
-  DFS = 'dfs',
-  IDS = 'ids',
-  ASTAR = 'astar',
+  BFS = 'BFS',
+  DFS = 'DFS',
+  IDS = 'IDS',
+  ASTAR = 'ASTAR',
 }
 
 export enum Heuristic {
-  MANHATTAN = 'manhattan',
-  EUCLIDEAN = 'euclidean',
+  MANHATTAN = 'MANHATTAN',
+  EUCLIDEAN = 'EUCLIDEAN',
 }
 
 /** Full algorithm names for display — buttons/labels use these, not the enum codes. */
@@ -29,7 +34,7 @@ export const HEURISTIC_LABELS: Record<Heuristic, string> = {
 };
 
 export interface SolveRequest {
-  board: number[]; // flat length-9 array, 0 = blank
+  board: number[][]; // 3x3 nested array (rows) — the backend's board field is List[List[int]], not flat
   algorithm: Algorithm;
   heuristic?: Heuristic; // required when algorithm === ASTAR
 }
@@ -42,26 +47,18 @@ export interface Stats {
   path_length: number;
 }
 
-/**
- * ASSUMPTION — flag this back to me if it's wrong:
- * your Pydantic field is typed `moves: List[List[List[int]]]` (3 levels of
- * int), even though its `description` talks about "UP/DOWN/LEFT/RIGHT"
- * move tokens. A list of direction strings would be `List[str]`, not
- * triple-nested ints, so I'm treating `moves` as a list of board states —
- * each one a 3x3 grid of rows (`number[][]`), i.e. `moves[0]` is the start
- * board and `moves[moves.length - 1]` is the goal. If you actually meant
- * direction tokens, tell me and I'll change the parsing + animation to
- * derive board states by applying each move instead of reading them
- * directly.
- */
+/** moves[0] is the initial board, moves[moves.length - 1] is the goal board — each a 3x3 grid of rows. */
 export interface SolveResponse {
   moves: number[][][];
   stats: Stats;
 }
 
-export type ResponseMode = 'full' | 'stream';
-
 /** Flattens a 3x3 board (rows) into the flat 9-length form the board editor uses. */
 export function flattenBoard(board: number[] | number[][]): number[] {
   return (board as (number | number[])[]).flat() as number[];
+}
+
+/** Nests a flat 9-length board into the 3x3 row form the backend expects. */
+export function nestBoard(flat: number[]): number[][] {
+  return [flat.slice(0, 3), flat.slice(3, 6), flat.slice(6, 9)];
 }
