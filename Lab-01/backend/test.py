@@ -19,3 +19,11 @@ if __name__ == "__main__":
           PuzzleSolver().dfs(parent)
      elif(choice == 3):
           PuzzleSolver().ids(parent)
+
+# 8 6 7
+# 2 5 4
+# 3 0 1
+
+# 6 4 7
+# 8 5 0
+# 3 2 1

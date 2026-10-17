@@ -196,7 +196,7 @@ class PuzzleSolver:
                 visited.add(neighbour_tuple)
                 path_dict[neighbour_tuple] = board_tuple
 
-                found_solution = self.__dls(neighbour, depth + 1, limit, path_dict, visited)
+                found_solution = self.__dls(neighbour, depth + 1, limit, path_dict, visited, stats)
 
                 if found_solution:
                     return True

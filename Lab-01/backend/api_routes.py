@@ -7,7 +7,6 @@ from puzzle_solver import PuzzleSolver
 from move_parser import reconstruct_path
 from schemas import SolveRequest, SolveResponse, AlgorithmType, Stats
 
-# Lab 1 router
 router = APIRouter(prefix="/lab01")
 
 _solver = PuzzleSolver()
@@ -20,7 +19,7 @@ def _run_algorithm(req: SolveRequest):
     :param req: the request body with the board and type of algorithm.
     :return: the ordered list of board states from the initial board to
         the goal board, the number of nodes expanded, the elapsed time in
-        ms, peak traced memory in MB, and final traced memory.
+        sec, peak traced memory in MB, and final traced memory.
     """
     start = time.perf_counter()
     tracemalloc.start()
@@ -37,8 +36,6 @@ def _run_algorithm(req: SolveRequest):
                 status_code=400,
                 detail="heuristic is required when algorithm is 'astar'",
             )
-        # schemas.SolveRequest already types/validates heuristic as
-        # HeuristicType, so it's ready to pass straight through.
         path_map, nodes_expanded = _solver.a_star(req.board, req.heuristic)
     else:
         raise HTTPException(status_code=400, detail=f"Unknown algorithm: {req.algorithm}")
@@ -50,24 +47,23 @@ def _run_algorithm(req: SolveRequest):
     final_memory, peak_memory = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
-    elapsed_ms = (time.perf_counter() - start) * 1000
-    peak_memory_mb = peak_memory / (1024 * 1024)
+    elapsed_s = round((time.perf_counter() - start), 3)
+    peak_memory_mb = round(peak_memory / (1024 * 1024), 3)
 
-    return moves, nodes_expanded, elapsed_ms, peak_memory_mb, final_memory
-
+    return moves, nodes_expanded, elapsed_s, peak_memory_mb, final_memory
 
 @router.post("/solve", response_model=SolveResponse)
 def solve(req: SolveRequest) -> SolveResponse:
     if not _solver.solvable(req.board):
         raise HTTPException(status_code=400, detail="This board configuration is not solvable.")
 
-    moves, nodes_expanded, elapsed_ms, peak_memory_mb, final_memory = _run_algorithm(req)
+    moves, nodes_expanded, elapsed_s, peak_memory_mb, final_memory = _run_algorithm(req)
 
     return SolveResponse(
         moves=moves,
         stats=Stats(
             nodes_expanded=nodes_expanded,
-            time_ms=elapsed_ms,
+            time_s=elapsed_s,
             # the number of moves in the solution, not the number of
             # boards the search visited along the way.
             path_length=max(len(moves) - 1, 0),
