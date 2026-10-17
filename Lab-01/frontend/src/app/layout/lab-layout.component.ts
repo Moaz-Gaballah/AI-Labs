@@ -29,25 +29,24 @@ import { CommonModule } from '@angular/common';
   styles: [`
     .lab-shell {
       min-height: 100vh;
-      background: var(--lab-bg-gradient), var(--lab-bg);
+      background: var(--lab-bg);
       color: var(--lab-text);
       font-family: var(--lab-font);
     }
     .lab-header {
-      padding: 28px 32px 0;
+      background: var(--lab-header-bg);
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--lab-border);
     }
     .lab-header h1 {
       margin: 0;
-      font-size: 1.6rem;
-      background: linear-gradient(90deg, var(--lab-bfs), var(--lab-astar));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      display: inline-block;
+      font-size: 1.5rem;
+      color: var(--lab-header-text);
     }
     .lab-subtitle {
       margin: 4px 0 0;
-      color: var(--lab-text-dim);
+      color: var(--lab-header-text);
+      opacity: 0.85;
       font-size: 0.9rem;
     }
     .lab-content {

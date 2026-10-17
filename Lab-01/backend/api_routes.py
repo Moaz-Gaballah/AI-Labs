@@ -1,5 +1,4 @@
 import time
-import tracemalloc
 
 from fastapi import APIRouter, HTTPException
 
@@ -22,7 +21,6 @@ def _run_algorithm(req: SolveRequest):
         sec, peak traced memory in MB, and final traced memory.
     """
     start = time.perf_counter()
-    tracemalloc.start()
 
     if req.algorithm == AlgorithmType.BFS:
         path_map, nodes_expanded = _solver.bfs(req.board)
@@ -44,20 +42,16 @@ def _run_algorithm(req: SolveRequest):
     # ordered route — this is the move parser's job.
     moves = reconstruct_path(path_map, _solver._GOAL)
 
-    final_memory, peak_memory = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-
     elapsed_s = round((time.perf_counter() - start), 3)
-    peak_memory_mb = round(peak_memory / (1024 * 1024), 3)
 
-    return moves, nodes_expanded, elapsed_s, peak_memory_mb, final_memory
+    return moves, nodes_expanded, elapsed_s
 
 @router.post("/solve", response_model=SolveResponse)
 def solve(req: SolveRequest) -> SolveResponse:
     if not _solver.solvable(req.board):
         raise HTTPException(status_code=400, detail="This board configuration is not solvable.")
 
-    moves, nodes_expanded, elapsed_s, peak_memory_mb, final_memory = _run_algorithm(req)
+    moves, nodes_expanded, elapsed_s = _run_algorithm(req)
 
     return SolveResponse(
         moves=moves,
@@ -67,7 +61,5 @@ def solve(req: SolveRequest) -> SolveResponse:
             # the number of moves in the solution, not the number of
             # boards the search visited along the way.
             path_length=max(len(moves) - 1, 0),
-            peak_memory_mb=peak_memory_mb,
-            final_memory=final_memory,
         ),
     )

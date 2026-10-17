@@ -4,37 +4,39 @@
  * values inside a lab's own component CSS.
  */
 :root {
-  --lab-bg: #121126;
-  --lab-bg-gradient: radial-gradient(circle at 15% 0%, #2a1f5e 0%, #121126 45%),
-    radial-gradient(circle at 85% 100%, #1f3a5e 0%, #121126 55%);
-  --lab-surface: #1c1a3a;
-  --lab-surface-2: #241f4d;
-  --lab-border: #38335f;
-  --lab-text: #f3f0fc;
-  --lab-text-dim: #a79fd1;
+  --lab-bg: #f4f8fd;
+  --lab-surface: #ffffff;
+  --lab-surface-2: #eaf2fc;
+  --lab-border: #c7d9ef;
+  --lab-text: #15253a;
+  --lab-text-dim: #5c7792;
 
-  --lab-accent: #8b5cf6;
-  --lab-accent-hover: #7c3aed;
-  --lab-success: #2dd4a7;
-  --lab-error: #fb5b7a;
+  --lab-header-bg: #1d4ed8;
+  --lab-header-text: #ffffff;
 
-  /* one color per algorithm, used for selection state and small accents */
-  --lab-bfs: #38bdf8;
-  --lab-dfs: #34d399;
-  --lab-ids: #fbbf24;
-  --lab-astar: #f472b6;
+  --lab-accent: #2563eb;
+  --lab-accent-hover: #1d4ed8;
+  --lab-success: #15803d;
+  --lab-error: #c0392b;
 
-  --lab-radius: 12px;
+  /* one color per algorithm, used for selection state and small accents.
+     Kept inside the blue family so the whole app reads as one blue/white
+     theme, just at different shades. */
+  --lab-bfs: #2563eb;
+  --lab-dfs: #0ea5b7;
+  --lab-ids: #1e3a8a;
+  --lab-astar: #3b82f6;
+
+  --lab-radius: 10px;
   --lab-gap: 12px;
   --lab-font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .lab-card {
-  background: linear-gradient(160deg, var(--lab-surface), var(--lab-surface-2));
+  background: var(--lab-surface);
   border: 1px solid var(--lab-border);
   border-radius: var(--lab-radius);
   padding: 18px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .lab-btn {
@@ -46,23 +48,26 @@
   background: var(--lab-accent);
   color: white;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .lab-btn:hover:not(:disabled) {
   background: var(--lab-accent-hover);
-  transform: translateY(-1px);
 }
 
 .lab-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  transform: none;
 }
 
 .lab-btn--outline {
   background: transparent;
-  color: var(--lab-text);
+  color: var(--lab-accent);
+  border-color: var(--lab-accent);
+}
+
+.lab-btn--outline:hover:not(:disabled) {
+  background: var(--lab-surface-2);
 }
 
 .lab-select {
@@ -79,7 +84,7 @@
   padding: 6px;
   border-radius: 8px;
   border: 1px solid var(--lab-border);
-  background: var(--lab-bg);
+  background: var(--lab-surface);
   color: var(--lab-text);
   text-align: center;
 }

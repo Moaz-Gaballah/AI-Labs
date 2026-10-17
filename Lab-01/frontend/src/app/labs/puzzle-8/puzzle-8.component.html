@@ -37,20 +37,43 @@
 
       <div class="stats" *ngIf="stats">
         <div><span>Nodes expanded</span><strong>{{ stats.nodes_expanded }}</strong></div>
-        <div><span>Time</span><strong>{{ stats.time_s }} s</strong></div>
-        <div><span>Peak memory</span><strong>{{ stats.peak_memory_mb }} MB</strong></div>
-        <div><span>Final memory</span><strong>{{ stats.final_memory }} MB</strong></div>
+        <div><span>Time</span><strong>{{ stats.time_s }} sec</strong></div>
         <div><span>Path length</span><strong>{{ stats.path_length }}</strong></div>
       </div>
 
-      <button
-        class="lab-btn lab-btn--outline replay-btn"
-        *ngIf="solutionBoards.length && !animating"
-        (click)="replay()"
-      >
-        Replay animation
-      </button>
-      <p class="status" *ngIf="animating">Animating solution…</p>
+      <div class="scrub" *ngIf="solutionBoards.length">
+        <label class="control-label">Step through solution</label>
+        <div class="scrub-row">
+          <button class="lab-btn lab-btn--outline step-btn" [disabled]="stepIndex === 0" (click)="stepBy(-1)">
+            ◀
+          </button>
+          <input
+            type="range"
+            class="scrub-slider"
+            [min]="0"
+            [max]="solutionBoards.length - 1"
+            [ngModel]="stepIndex"
+            (ngModelChange)="scrubTo($event)"
+          />
+          <button
+            class="lab-btn lab-btn--outline step-btn"
+            [disabled]="stepIndex === solutionBoards.length - 1"
+            (click)="stepBy(1)"
+          >
+            ▶
+          </button>
+        </div>
+        <span class="scrub-label">Step {{ stepIndex }} / {{ solutionBoards.length - 1 }}</span>
+
+        <button
+          class="lab-btn lab-btn--outline replay-btn"
+          *ngIf="!animating"
+          (click)="replay()"
+        >
+          Play animation
+        </button>
+        <p class="status" *ngIf="animating">Animating solution…</p>
+      </div>
     </section>
 
     <section class="lab-card board-section">

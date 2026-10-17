@@ -5,6 +5,8 @@ from math import sqrt
 
 from enum import StrEnum
 
+from move_parser import reconstruct_path
+
 
 class HeuristicType(StrEnum):
     MANHATTAN_DISTANCE = "MANHATTAN"
@@ -112,6 +114,9 @@ class PuzzleSolver:
             if node == self._GOAL:
                 print("Solved")
 
+                print(path, end="\n\n\n\n")
+                print(reconstruct_path(path, self._GOAL))
+
                 return path, nodes_expanded
 
             parent_value = self.convert_to_tuple(node)
@@ -158,6 +163,9 @@ class PuzzleSolver:
 
             if node == self._GOAL:
                 print("Solved")
+
+                print(path, end="\n\n\n\n")
+                print(reconstruct_path(path, self._GOAL))
 
                 return path, nodes_expanded
 
@@ -228,6 +236,9 @@ class PuzzleSolver:
 
             if found_solution:
                 print("Solved")
+
+                print(path_dict, end="\n\n\n\n")
+                print(reconstruct_path(path_dict, self._GOAL))
 
                 return path_dict, stats['node_expansion']
 
@@ -317,6 +328,9 @@ class PuzzleSolver:
 
             if node == self._GOAL:
                 print("Solved")
+
+                print(path, end="\n\n\n\n")
+                print(reconstruct_path(path, self._GOAL))
 
                 return path, node_expansion
 

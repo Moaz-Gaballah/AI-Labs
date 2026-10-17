@@ -16,7 +16,18 @@ import {
 } from './puzzle.models';
 
 const SOLVED_BOARD = [1, 2, 3, 4, 5, 6, 7, 8, 0];
-const ANIMATION_STEP_MS = 350;
+
+// How long each displayed frame stays on screen, and the most frames an
+// animation will ever show. Multiplying the two gives the animation's hard
+// ceiling (120 * 50 = 6s), no matter how long the solution path is. BFS/A*
+// solutions are short (usually well under 50 steps) so every step is shown
+// at ANIMATION_FRAME_MS each; a DFS/IDS solution can be tens of thousands
+// of boards long (DFS has no shortest-path guarantee, so even a 1-move
+// puzzle can produce a 100,000+ move "solution"), so for those the steps
+// shown are sampled evenly across the path rather than played one by one —
+// otherwise the animation would run for hours instead of seconds.
+const ANIMATION_FRAME_MS = 120;
+const ANIMATION_MAX_FRAMES = 50;
 
 @Component({
   selector: 'app-puzzle-8',
@@ -50,6 +61,10 @@ export class Puzzle8Component implements OnDestroy {
 
   /** Every board state returned by the backend, flattened to length-9 arrays. */
   solutionBoards: number[][] = [];
+  /** Exact index into solutionBoards currently on screen — drives both the
+   *  auto-play animation and the manual scrub bar, so either one can take
+   *  over from the other at any time. */
+  stepIndex = 0;
   private animationTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private puzzleService: PuzzleService) {}
@@ -84,6 +99,7 @@ export class Puzzle8Component implements OnDestroy {
     this.error = null;
     this.stats = null;
     this.solutionBoards = [];
+    this.stepIndex = 0;
 
     const req = {
       board: nestBoard(this.board),
@@ -111,22 +127,41 @@ export class Puzzle8Component implements OnDestroy {
     }
   }
 
+  /** Manual scrubbing — drag the bar or hit prev/next to jump straight to
+   *  any exact step, at full resolution (never sampled, unlike playback on
+   *  a very long path). Takes over from the running animation if any. */
+  scrubTo(index: number) {
+    if (!this.solutionBoards.length) return;
+    this.stopAnimation();
+    this.stepIndex = Math.max(0, Math.min(index, this.solutionBoards.length - 1));
+    this.board = this.solutionBoards[this.stepIndex];
+  }
+
+  stepBy(delta: number) {
+    this.scrubTo(this.stepIndex + delta);
+  }
+
   private playAnimation() {
     this.stopAnimation();
-    if (!this.solutionBoards.length) return;
+    const totalSteps = this.solutionBoards.length;
+    if (!totalSteps) return;
+
+    // Evenly-spaced sampling stride so the whole path, however long, plays
+    // out in at most ANIMATION_MAX_FRAMES frames.
+    const stride = Math.max(1, Math.ceil((totalSteps - 1) / ANIMATION_MAX_FRAMES));
 
     this.animating = true;
-    let i = 0;
+    this.stepIndex = 0;
     this.board = this.solutionBoards[0];
 
     this.animationTimer = setInterval(() => {
-      i++;
-      if (i >= this.solutionBoards.length) {
+      this.stepIndex = Math.min(this.stepIndex + stride, totalSteps - 1);
+      this.board = this.solutionBoards[this.stepIndex];
+
+      if (this.stepIndex >= totalSteps - 1) {
         this.stopAnimation();
-        return;
       }
-      this.board = this.solutionBoards[i];
-    }, ANIMATION_STEP_MS);
+    }, ANIMATION_FRAME_MS);
   }
 
   private stopAnimation() {

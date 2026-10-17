@@ -62,41 +62,66 @@
 
 .algo-btn--bfs.algo-btn--selected {
   background: var(--lab-bfs);
-  color: #06202f;
+  color: #ffffff;
   border-color: var(--lab-bfs);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
 }
 
 .algo-btn--dfs.algo-btn--selected {
   background: var(--lab-dfs);
-  color: #06301f;
+  color: #ffffff;
   border-color: var(--lab-dfs);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
 }
 
 .algo-btn--ids.algo-btn--selected {
   background: var(--lab-ids);
-  color: #3a2700;
+  color: #ffffff;
   border-color: var(--lab-ids);
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25);
 }
 
 .algo-btn--astar.algo-btn--selected {
   background: var(--lab-astar);
-  color: #3a0d27;
+  color: #ffffff;
   border-color: var(--lab-astar);
-  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.25);
 }
 
 .solve-btn {
   margin-top: 4px;
-  background: linear-gradient(90deg, var(--lab-bfs), var(--lab-astar));
+  background: var(--lab-accent);
   border: none;
   font-size: 1rem;
 }
 
-.replay-btn {
+.scrub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-top: auto;
+}
+
+.scrub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-btn {
+  padding: 6px 10px;
+  flex-shrink: 0;
+}
+
+.scrub-slider {
+  flex: 1;
+  accent-color: var(--lab-astar);
+}
+
+.scrub-label {
+  font-size: 0.8rem;
+  color: var(--lab-text-dim);
+  text-align: center;
+}
+
+.replay-btn {
+  margin-top: 4px;
 }
 
 .status {

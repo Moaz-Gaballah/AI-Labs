@@ -80,24 +80,21 @@ import { CdkDrag, CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
       justify-content: center;
       width: 100%;
       height: 100%;
-      background: linear-gradient(160deg, var(--lab-surface-2), var(--lab-bg));
+      background: var(--lab-surface-2);
       border: 2px solid var(--lab-border);
       border-radius: 12px;
       cursor: grab;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
       font-size: 2rem;
       font-weight: 700;
-      color: var(--lab-bfs);
+      color: var(--lab-accent);
       user-select: none;
       outline: none;
     }
     .cell--blank {
       opacity: 0.4;
-      box-shadow: none;
     }
     .cell--selected {
       border-color: var(--lab-astar);
-      box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.3);
     }
     .cell--invalid {
       border-color: var(--lab-error);

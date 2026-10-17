@@ -41,9 +41,7 @@ export interface SolveRequest {
 
 export interface Stats {
   nodes_expanded: number;
-  time_ms: number;
-  peak_memory_mb: number;
-  final_memory: number;
+  time_s: number;
   path_length: number;
 }
 
