@@ -15,7 +15,7 @@ class HeuristicType(StrEnum):
 
 class PuzzleSolver:
     def __init__(self):
-        self._DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        self._DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1)] # up down left right
         self._GOAL = [[0, 1, 2], [3, 4, 5], [6, 7, 8]]
 
         self.__goal_positions = {}
@@ -41,7 +41,11 @@ class PuzzleSolver:
 
 
     @staticmethod
-    def convert_to_tuple(node: list[list]):
+    def convert_to_tuple(node: tuple[tuple]):
+        """
+        We need to convert list to tuble as it's not hashable 
+        and we need to search in a dictionary
+        """
         return tuple(tuple(row) for row in node)
 
 
@@ -51,7 +55,7 @@ class PuzzleSolver:
             print(list(row))
 
 
-    def find_neighbours(self, node: list[list], i, j) -> list[list]:
+    def find_neighbours(self, node: list[list], i, j) -> list[tuple]: # it takes the node and it's zero position
         """
         to get the neighbours of a node in order
         up down left right
@@ -65,7 +69,7 @@ class PuzzleSolver:
             if 0 <= x < len(node) and 0 <= y < len(node[0]):
                 child[i][j] = child[x][y]
                 child[x][y] = 0
-                neighbours.append((child, x, y))
+                neighbours.append((child, x, y)) # it append the child with it's zero position
 
         return neighbours
 
@@ -103,7 +107,7 @@ class PuzzleSolver:
         i, j = self.zero_position(parent)
 
         q = deque([(parent, i, j)])
-        path = {self.convert_to_tuple(parent): None}
+        path = {self.convert_to_tuple(parent): None} # {child: parent}
 
         nodes_expanded = 0
 
@@ -119,7 +123,7 @@ class PuzzleSolver:
 
                 return path, nodes_expanded
 
-            parent_value = self.convert_to_tuple(node)
+            parent_value = self.convert_to_tuple(node) # the value of the key of it's child
 
             for neighbour, x, y in self.find_neighbours(node, i, j):
                 key = self.convert_to_tuple(neighbour)
@@ -146,7 +150,7 @@ class PuzzleSolver:
         i, j = self.zero_position(parent)
 
 
-        s = deque([(parent,None,  i, j)])
+        s = deque([(parent,None,  i, j)]) # we keep track of parent 
         path = {}
 
         nodes_expanded = 0

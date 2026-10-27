@@ -6,16 +6,27 @@
 PM ?= pnpm
 PY ?= uv
 
+# Pick commands once, up here, instead of branching inside every recipe
+ifeq ($(PY),uv)
+  PY_INSTALL = uv sync
+  PY_RUN     = uv run uvicorn main:app --reload --port 8000
+  PY_TEST    = uv run test.py
+else
+  PY_INSTALL = pip install -r requirements.txt
+  PY_RUN     = uvicorn main:app --reload --port 8000
+  PY_TEST    = python test.py
+endif
+
+# pnpm/yarn/npm all support "<pm> start" and "<pm> install" inside the dir
+FRONT_INSTALL = $(PM) install
+FRONT_RUN     = $(PM) start
+
 help: ## Show available Makefile commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 install: ## Install dependencies for both Python and Lab-01/frontend (supports PM=npm|pnpm|yarn, PY=uv|pip)
-	ifeq ($(PY),uv)
-		cd Lab-01/backend && uv sync
-	else
-		cd Lab-01/backend && pip install -r requirements.txt
-	endif
-	cd Lab-01/frontend && $(PM) install
+	cd Lab-01/backend && $(PY_INSTALL)
+	cd Lab-01/frontend && $(FRONT_INSTALL)
 
 Lab-01/backend: ## Run the FastAPI Lab-01/backend independently (supports PY=uv|pip)
 	ifeq ($(PY),uv)
