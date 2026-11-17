@@ -1,0 +1,95 @@
+/*
+ * Shared theme for every lab visual. Edit this file once and every lab
+ * (current and future) picks it up automatically — don't duplicate these
+ * values inside a lab's own component CSS.
+ */
+:root {
+  --lab-bg: #f4f8fd;
+  --lab-surface: #ffffff;
+  --lab-surface-2: #eaf2fc;
+  --lab-border: #c7d9ef;
+  --lab-text: #15253a;
+  --lab-text-dim: #5c7792;
+
+  --lab-header-bg: #1d4ed8;
+  --lab-header-text: #ffffff;
+
+  --lab-accent: #2563eb;
+  --lab-accent-hover: #1d4ed8;
+  --lab-success: #15803d;
+  --lab-error: #c0392b;
+
+  /* one color per algorithm, used for selection state and small accents.
+     Kept inside the blue family so the whole app reads as one blue/white
+     theme, just at different shades. */
+  --lab-bfs: #2563eb;
+  --lab-dfs: #0ea5b7;
+  --lab-ids: #1e3a8a;
+  --lab-astar: #3b82f6;
+
+  --lab-radius: 10px;
+  --lab-gap: 12px;
+  --lab-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.lab-card {
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-border);
+  border-radius: var(--lab-radius);
+  padding: 18px;
+}
+
+.lab-btn {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: var(--lab-radius);
+  border: 1px solid var(--lab-border);
+  background: var(--lab-accent);
+  color: white;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lab-btn:hover:not(:disabled) {
+  background: var(--lab-accent-hover);
+}
+
+.lab-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lab-btn--outline {
+  background: transparent;
+  color: var(--lab-accent);
+  border-color: var(--lab-accent);
+}
+
+.lab-btn--outline:hover:not(:disabled) {
+  background: var(--lab-surface-2);
+}
+
+.lab-select {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: var(--lab-radius);
+  border: 1px solid var(--lab-border);
+  background: var(--lab-surface);
+  color: var(--lab-text);
+}
+
+.lab-input {
+  font: inherit;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--lab-border);
+  background: var(--lab-surface);
+  color: var(--lab-text);
+  text-align: center;
+}
+
+.lab-input--invalid {
+  border-color: var(--lab-error);
+  outline: 1px solid var(--lab-error);
+}
