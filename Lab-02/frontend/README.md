@@ -1,44 +1,75 @@
-# lab-frontend
+# React + TypeScript + Vite
 
-Angular app for the AI-labs visualizers. This project was generated with
-Angular CLI 19 (`ng new`) and already has `@angular/cdk` installed and the
-8-puzzle lab wired in — it's a working starting point, not a template to
-copy from.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## Run it
+Currently, two official plugins are available:
 
-```bash
-npm install
-npm start          # ng serve, http://localhost:4200
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
+
 ```
 
-It expects the backend running at `http://localhost:8000` (from the
-earlier `lab-scaffold.zip` — `uvicorn main:app --reload` inside
-`backend/`). Then visit `http://localhost:4200` here; it redirects
-straight to `/labs/8-puzzle`.
+You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
 
-## Structure
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 
 ```
-src/app/
-  layout/
-    lab-layout.component.ts   # shared header/shell every lab page uses
-  shared/styles/
-    _lab-theme.css            # shared design tokens, imported once in src/styles.css
-  labs/
-    puzzle-8/                 # this lab's page, board, service, models
-  app.routes.ts                # one route per lab
-  app.config.ts                # router + HttpClient providers
-```
-
-## Adding your next lab
-
-1. `src/app/labs/<lab-name>/` — new page component (+ sub-components,
-   service, models as needed), following `labs/puzzle-8/` as the pattern.
-2. Wrap its template in `<app-lab-layout title="..." subtitle="...">`.
-3. Add one entry to `app.routes.ts`.
-4. Need the shared look to change? Edit `shared/styles/_lab-theme.css`
-   once — every lab, including this one, picks it up automatically.
-
-See the Angular development guide for how the pieces (components,
-templates, services, routing) work if any of this is unfamiliar.
