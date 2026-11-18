@@ -31,8 +31,8 @@ Instead, we use a precomputed playable mask that activates *only* the 6 playable
 
 * **Mathematical Derivation:**
   $$\text{PLAYABLE\_MASK} = \sum_{col=0}^{6} \left( (2^6 - 1) \ll (7 \times col) \right)$$
-* **Exact Decimal Value:** `4,398,046,511,103`
-* **Hexadecimal Value:** `0x3F3F3F3F3F3F3F`
+* **Exact Decimal Value:** `279,258,638,311,359`
+* **Hexadecimal Value:** `FDFBF7EFDFBF`
 
 ### Terminal Evaluation
 During the game loop, the total board occupancy (Player 1 bitboard OR Player 2 bitboard) is XORed against the `PLAYABLE_MASK`. When all 42 playable slots are occupied, the result yields `0`:

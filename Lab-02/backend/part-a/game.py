@@ -28,7 +28,7 @@ class Game:
     """
 
     # Precomputed 42-bit playable mask
-    PLAYABLE_MASK = 4398046511103  # Hex: 0x3F3F3F3F3F3F3F
+    PLAYABLE_MASK = 279258638311359  # Hex: FDFBF7EFDFBF
 
     def __init__(self):
         self.player_1 = 0
@@ -46,3 +46,12 @@ class Game:
         0 if and only if all 42 playable bits are occupied.
         """
         return (self.board ^ self.PLAYABLE_MASK) == 0
+
+    def current_player_turn(self) -> int:
+        """
+        Determines whose turn is it.
+            Player1 = 0   -   Player2 = 1
+        """
+        # When both players have the same number of pieces/ones, it is player 1's turn(sum is even)
+        # Otherwise it is player 2's turn(sum is odd)
+        return self.player_1.bit_count() + self.player_2.bit_count() % 2
