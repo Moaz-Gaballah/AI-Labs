@@ -5,34 +5,17 @@ class Game:
     Unlike standard rules that end on the first connected 4, this variant 
     continues until the board is completely full, and the winner is determined 
     by who has the highest number of connected 4s.
-
-    Bitboard Layout & Sentinel Bits:
-    - The board is represented using 49-bit integers structured into 7 vertical 
-      columns of 7 bits each (6 playable rows + 1 invisible sentinel padding bit 
-      at the top of each column).
-    - Sentinel bits live at indices 6, 13, 20, 27, 34, 41, and 48. They act as 
-      mathematical barriers to prevent game pieces from "bleeding" into adjacent 
-      columns during bitwise shift operations (used for win detection).
-
-    Terminal State Derivation (The 42-Bit Playable Mask):
-    - A naive "all ones" 49-bit mask would accidentally include the sentinel 
-      padding bits, which must always remain 0.
-    - To achieve an O(1) terminal check, we use a precomputed 42-bit playable mask 
-      that targets *only* the 6 active rows per column.
-    - Mathematically, this is built by taking a 6-bit mask (0x3F or (1 << 6) - 1), 
-      shifting it across each of the 7 columns (7 * col), and summing them up:
-          PLAYABLE_MASK = sum(((1 << 6) - 1) << (7 * col) for col in range(7))
-      This evaluates to the exact decimal value: 4,398,046,511,103 
-      (Hexadecimal: 0x3F3F3F3F3F3F3F).
-    - When the combined board occupancy XORs with this mask and yields 0, the board is full.
     """
 
-    # Precomputed 42-bit playable mask
+    # Precomputed 49-bit playable mask for terminal state
     PLAYABLE_MASK = 279258638311359  # Hex: FDFBF7EFDFBF
 
-    def __init__(self):
-        self.player_1 = 0
-        self.player_2 = 0
+    # Precomputed 49-bit mask for overflowing/invalid state
+    INVALID_STATE = 283691315109952  # Hex: 1020408102040
+
+    def __init__(self, player_1=0, player_2=0):
+        self.player_1 = player_1
+        self.player_2 = player_2
 
     @property
     def board(self) -> int:
@@ -42,16 +25,83 @@ class Game:
     def terminal(self) -> bool:
         """
         Checks in O(1) time if the board is completely full.
-        XORing the total board occupancy with the PLAYABLE_MASK will result in 
-        0 if and only if all 42 playable bits are occupied.
         """
         return (self.board ^ self.PLAYABLE_MASK) == 0
 
-    def current_player_turn(self) -> int:
+    @property
+    def turn(self) -> int:
         """
-        Determines whose turn is it.
-            Player1 = 0   -   Player2 = 1
+        Determines whose turn it is.
+            Player 1 = 0   -   Player 2 = 1
         """
-        # When both players have the same number of pieces/ones, it is player 1's turn(sum is even)
-        # Otherwise it is player 2's turn(sum is odd)
-        return self.player_1.bit_count() + self.player_2.bit_count() % 2
+        total_pieces = self.player_1.bit_count() + self.player_2.bit_count()
+        return total_pieces % 2
+
+    def actions(self) -> list[int]:
+        """
+        Returns a list of valid column indices (0 through 6) where a piece can be dropped.
+        A column is available if its top playable row (bit index 7 * col + 5) is empty.
+        """
+        valid_actions = []
+        for col in range(7):
+            top_bit = 7 * col + 5
+            if (self.board & (1 << top_bit)) == 0:
+                valid_actions.append(col)
+        return valid_actions
+
+    def result(self, col: int) -> 'Game':
+        """
+        Returns a NEW Game instance resulting from dropping a piece in column `col`
+        for the current player. Essential for Minimax search tree exploration.
+        """
+        current_player = self.turn
+
+        # Clone current bitboards into a new state
+        new_p1 = self.player_1
+        new_p2 = self.player_2
+
+        # Find the lowest empty bit in the chosen column using gravity
+        col_base = 7 * col
+        for row in range(6):
+            bit_pos = col_base + row
+            if (self.board & (1 << bit_pos)) == 0:
+                if current_player == 0:
+                    new_p1 |= (1 << bit_pos)
+                else:
+                    new_p2 |= (1 << bit_pos)
+                break
+
+        return Game(new_p1, new_p2)
+
+    def count_connected_fours(self, player_turn: int) -> int:
+        """
+        Counts the total number of connected 4s for the specified player.
+        """
+        player_board = self.player_1 if player_turn == 0 else self.player_2
+        # TODO: Implement your bitwise shift win-counting logic here
+        return 0
+
+    def utility(self) -> int:
+        """
+        Evaluation/Utility function for terminal or heuristic states.
+        Since the goal is to maximize connected 4s, the score is
+        (Player 1 Fours - Player 2 Fours) from Player 1's perspective.
+        """
+        fours_p1 = self.count_connected_fours(0)
+        fours_p2 = self.count_connected_fours(1)
+
+        return fours_p1 - fours_p2
+
+    def winner(self) -> int:
+        """
+        Determines the winner at terminal state.
+        Returns: 0 for Player 1, 1 for Player 2, or -1 for a tie.
+        """
+        fours_p1 = self.count_connected_fours(0)
+        fours_p2 = self.count_connected_fours(1)
+
+        if fours_p1 > fours_p2:
+            return 0
+        elif fours_p2 > fours_p1:
+            return 1
+        return -1  # Tie state indicator
