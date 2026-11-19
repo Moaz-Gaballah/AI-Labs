@@ -8,10 +8,14 @@ class Game:
     """
 
     # Precomputed 49-bit playable mask for terminal state
-    PLAYABLE_MASK = 279258638311359  # Hex: FDFBF7EFDFBF
+    TERMINAL_MASK = 279258638311359  # Hex: FDFBF7EFDFBF
 
     # Precomputed 49-bit mask for overflowing/invalid state
-    INVALID_STATE = 283691315109952  # Hex: 1020408102040
+    OVERFLOW_MASK = 283691315109952  # Hex: 1020408102040
+
+    # Chose a center to side ordering as middle moves can
+    # be more important leading to more pruning.
+    MOVE_ORDERING = [3, 2, 4, 1, 5, 0, 6] # center, 1 left and 1 right, repeat.
 
     def __init__(self, player_1=0, player_2=0):
         self.player_1 = player_1
@@ -22,12 +26,6 @@ class Game:
         """Returns the combined occupancy bitboard of all players (Player 1 OR Player 2)."""
         return self.player_1 | self.player_2
 
-    def terminal(self) -> bool:
-        """
-        Checks in O(1) time if the board is completely full.
-        """
-        return (self.board ^ self.PLAYABLE_MASK) == 0
-
     @property
     def turn(self) -> int:
         """
@@ -35,7 +33,17 @@ class Game:
             Player 1 = 0   -   Player 2 = 1
         """
         total_pieces = self.player_1.bit_count() + self.player_2.bit_count()
+
         return total_pieces % 2
+
+    def terminal(self) -> bool:
+        """
+        Checks in O(1) time if the board is completely full.
+        """
+        if (self.player_1 & self.player_2) != 0 or (self.board & self.OVERFLOW_MASK) != 0:
+            return False
+
+        return (self.board & self.TERMINAL_MASK) == self.TERMINAL_MASK
 
     def actions(self) -> list[int]:
         """
@@ -43,10 +51,13 @@ class Game:
         A column is available if its top playable row (bit index 7 * col + 5) is empty.
         """
         valid_actions = []
-        for col in range(7):
+
+        for col in self.MOVE_ORDERING:
             top_bit = 7 * col + 5
+
             if (self.board & (1 << top_bit)) == 0:
                 valid_actions.append(col)
+
         return valid_actions
 
     def result(self, col: int) -> 'Game':
@@ -60,15 +71,20 @@ class Game:
         new_p1 = self.player_1
         new_p2 = self.player_2
 
-        # Find the lowest empty bit in the chosen column using gravity
+        if col not in self.actions():
+            return Game(new_p1, new_p2)
+
         col_base = 7 * col
+
         for row in range(6):
             bit_pos = col_base + row
+
             if (self.board & (1 << bit_pos)) == 0:
                 if current_player == 0:
                     new_p1 |= (1 << bit_pos)
                 else:
                     new_p2 |= (1 << bit_pos)
+
                 break
 
         return Game(new_p1, new_p2)
