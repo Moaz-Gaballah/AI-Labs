@@ -17,9 +17,10 @@ class Game:
     # be more important leading to more pruning.
     MOVE_ORDERING = [3, 2, 4, 1, 5, 0, 6] # center, 1 left and 1 right, repeat.
 
-    def __init__(self, player_1=0, player_2=0):
+    def __init__(self, player_1=0, player_2=0, computer_turn=1):
         self.player_1 = player_1
         self.player_2 = player_2
+        self.computer_turn = computer_turn
 
     @property
     def board(self) -> int:
@@ -72,7 +73,7 @@ class Game:
         new_p2 = self.player_2
 
         if col not in self.actions():
-            return Game(new_p1, new_p2)
+            return Game(new_p1, new_p2, computer_turn=self.computer_turn)
 
         col_base = 7 * col
 
@@ -87,15 +88,59 @@ class Game:
 
                 break
 
-        return Game(new_p1, new_p2)
+        return Game(new_p1, new_p2, computer_turn=self.computer_turn)
 
     def count_connected_fours(self, player_turn: int) -> int:
         """
         Counts the total number of connected 4s for the specified player.
         """
         player_board = self.player_1 if player_turn == 0 else self.player_2
-        # TODO: Implement your bitwise shift win-counting logic here
-        return 0
+        count = 0
+
+        # check the horizontal rows and count 4s
+        four_in_row = (1 << 0) | (1 << 7) | (1 << 14) | (1 << 21)
+
+        for row in range(6):
+            for col in range(4):
+                window = four_in_row << (7 * col + row)
+
+                if (player_board & window) == window:
+                    count += 1
+
+
+        # check the vertical columns and count 4s
+        four_in_col = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3)
+
+        for col in range(7):
+            col_base = 7 * col
+
+            for row_offset in range(3):
+                window = four_in_col << (col_base + row_offset)
+
+                if (player_board & window) == window:
+                    count += 1
+
+        # check the left to right diagonals and count 4s
+        four_diag_up = (1 << 0) | (1 << 8) | (1 << 16) | (1 << 24)
+
+        for row in range(3):
+            for col in range(4):
+                window = four_diag_up << (7 * col + row)
+
+                if (player_board & window) == window:
+                    count += 1
+
+        # check the right to left diagonals and count 4s
+        four_diag_down = (1 << 3) | (1 << 9) | (1 << 15) | (1 << 21)
+
+        for row in range(3):
+            for col in range(4):
+                window = four_diag_down << (7 * col + row)
+
+                if (player_board & window) == window:
+                    count += 1
+
+        return count
 
     def utility(self) -> int:
         """
@@ -106,7 +151,7 @@ class Game:
         fours_p1 = self.count_connected_fours(0)
         fours_p2 = self.count_connected_fours(1)
 
-        return fours_p1 - fours_p2
+        return fours_p1 - fours_p2 * (-1 if self.computer_turn == 1 else 1)
 
     def winner(self) -> int:
         """
