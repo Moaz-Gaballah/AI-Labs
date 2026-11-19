@@ -4,6 +4,7 @@ from game import Game
 
 class MinimaxOpponent:
     def __init__(self) -> None:
+        self.max_depth = float("inf")
         self.tree: dict[int, dict] = {}
         self._next_id: int = 0
 
@@ -69,6 +70,9 @@ class MinimaxOpponent:
         Starts the minimax search with alpha-beta pruning and returns
         the optimal column (action) and the favored node ID path.
         """
+        if game.max_depth is not None:
+            self.max_depth = game.max_depth
+
         self.tree = {}
         self._next_id = 0
 
@@ -138,6 +142,13 @@ class MinimaxOpponent:
 
             return score
 
+        if self.max_depth == depth:
+            score = self.heuristic(game)
+
+            self.tree[node_id]["score"] = score
+
+            return score
+
         val = -float("inf")
 
         for a in game.actions():
@@ -171,6 +182,13 @@ class MinimaxOpponent:
 
             return score
 
+        if self.max_depth == depth:
+            score = self.heuristic(game)
+
+            self.tree[node_id]["score"] = score
+
+            return score
+
         val = float("inf")
 
         for action in game.actions():
@@ -196,3 +214,10 @@ class MinimaxOpponent:
         self.tree[node_id]["score"] = val
 
         return val
+
+    def heuristic(self, state: Game) -> int:
+        """
+        Empty heuristic placeholder for non-terminal states at depth cutoff K.
+        Convention: higher values favor the computer, lower values favor the human.
+        """
+        return 0

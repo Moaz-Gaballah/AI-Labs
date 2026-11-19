@@ -17,10 +17,12 @@ class Game:
     # be more important leading to more pruning.
     MOVE_ORDERING = [3, 2, 4, 1, 5, 0, 6] # center, 1 left and 1 right, repeat.
 
-    def __init__(self, player_1=0, player_2=0, computer_turn=1):
+    def __init__(self, player_1=0, player_2=0, computer_turn=1, K=None):
         self.player_1 = player_1
         self.player_2 = player_2
         self.computer_turn = computer_turn
+
+        self.max_depth = K
 
     @property
     def board(self) -> int:
