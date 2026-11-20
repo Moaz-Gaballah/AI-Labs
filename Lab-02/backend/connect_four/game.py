@@ -22,6 +22,9 @@ class Game:
         self.player_2 = player_2
         self.computer_turn = computer_turn
 
+        if K < 1:
+            raise ValueError("Depth limit \'k'\' can't be less than 1, got ", K)
+
         self.max_depth = K
 
     @property
@@ -92,11 +95,11 @@ class Game:
 
         return Game(new_p1, new_p2, computer_turn=self.computer_turn)
 
-    def count_connected_fours(self, player_turn: int) -> int:
+    @staticmethod
+    def count_connected_fours(player_board: int) -> int:
         """
         Counts the total number of connected 4s for the specified player.
         """
-        player_board = self.player_1 if player_turn == 0 else self.player_2
         count = 0
 
         # check the horizontal rows and count 4s
@@ -150,8 +153,8 @@ class Game:
         Since the goal is to maximize connected 4s, the score is
         (Player 1 Fours - Player 2 Fours) from Player 1's perspective.
         """
-        fours_p1 = self.count_connected_fours(0)
-        fours_p2 = self.count_connected_fours(1)
+        fours_p1 = self.count_connected_fours(self.player_1)
+        fours_p2 = self.count_connected_fours(self.player_2)
 
         return fours_p1 - fours_p2 * (-1 if self.computer_turn == 1 else 1)
 
@@ -160,8 +163,8 @@ class Game:
         Determines the winner at terminal state.
         Returns: 0 for Player 1, 1 for Player 2, or -1 for a tie.
         """
-        fours_p1 = self.count_connected_fours(0)
-        fours_p2 = self.count_connected_fours(1)
+        fours_p1 = self.count_connected_fours(self.player_1)
+        fours_p2 = self.count_connected_fours(self.player_2)
 
         if fours_p1 > fours_p2:
             return 0

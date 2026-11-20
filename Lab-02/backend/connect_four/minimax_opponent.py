@@ -2,7 +2,47 @@ from __future__ import annotations
 
 from game import Game
 
+# Precompute all 69 valid 4-in-a-row bitmasks on the 7x7 column-major board
+# (bit = 7 * col + row; stride +7 = next column, stride +1 = next row)
+_FOUR_IN_ROW = (1 << 0) | (1 << 7) | (1 << 14) | (1 << 21)
+_FOUR_IN_COL = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3)
+_FOUR_DIAG_UP = (1 << 0) | (1 << 8) | (1 << 16) | (1 << 24)
+_FOUR_DIAG_DOWN = (1 << 3) | (1 << 9) | (1 << 15) | (1 << 21)
+
+WINDOW_MASKS: list[int] = []
+
+# 6 rows * 4 horizontal positions = 24 windows
+for _row in range(6):
+    for _col in range(4):
+        WINDOW_MASKS.append(_FOUR_IN_ROW << (7 * _col + _row))
+
+# 7 cols * 3 vertical positions = 21 windows
+for _col in range(7):
+    _base = 7 * _col
+    for _r_off in range(3):
+        WINDOW_MASKS.append(_FOUR_IN_COL << (_base + _r_off))
+
+# 3 rows * 4 up-right diagonal positions = 12 windows
+for _row in range(3):
+    for _col in range(4):
+        WINDOW_MASKS.append(_FOUR_DIAG_UP << (7 * _col + _row))
+
+# 3 rows * 4 down-right diagonal positions = 12 windows
+for _row in range(3):
+    for _col in range(4):
+        WINDOW_MASKS.append(_FOUR_DIAG_DOWN << (7 * _col + _row))
+
+
 class MinimaxOpponent:
+
+    # Weights for unblocked 4-cell windows containing 1, 2, 3, or 4 own pieces
+    WINDOW_WEIGHTS: dict[int, int] = {
+        1: 4 ** 1,
+        2: 4 ** 2,
+        3: 4 ** 3,
+        4: 4 ** 4,
+    }
+
     def __init__(self) -> None:
         self.max_depth = float("inf")
         self.tree: dict[int, dict] = {}
@@ -23,6 +63,7 @@ class MinimaxOpponent:
             "score": None,
             "best_child": None,
             "cutoff_triggered": False,
+            "heuristic_score": None
         }
 
         if parent_id is not None:
@@ -57,7 +98,8 @@ class MinimaxOpponent:
         cutoff = " [CUTOFF]" if node["cutoff_triggered"] else ""
         move_str = "ROOT" if node["action"] is None else f"col={node['action']}"
 
-        print(f"{prefix}{connector}#{node_id} ({move_str}, {node['role']}, d={node['depth']}, score={node['score']}){cutoff}{star}")
+        h_str = f", h={node['heuristic_score']}" if node.get("heuristic_score") is not None else ""
+        print(f"{prefix}{connector}#{node_id} ({move_str}, {node['role']}, d={node['depth']}, score={node['score']}{h_str}){cutoff}{star}")
 
         child_prefix = prefix + ("    " if is_last else "│   ")
         children = node["children"]
@@ -131,7 +173,6 @@ class MinimaxOpponent:
 
         self.print_tree(root_id, favored=set(favored_path))
 
-        # TODO: Print the full tree to the terminal
         return best_action, favored_path
 
     def __max_value(self, game: Game, alpha: float, beta: float, node_id: int, depth: int) -> float:
@@ -142,8 +183,8 @@ class MinimaxOpponent:
 
             return score
 
-        if self.max_depth == depth:
-            score = self.heuristic(game)
+        if self.max_depth == depth and not game.terminal():
+            score = self.heuristic(game, node_id)
 
             self.tree[node_id]["score"] = score
 
@@ -182,8 +223,8 @@ class MinimaxOpponent:
 
             return score
 
-        if self.max_depth == depth:
-            score = self.heuristic(game)
+        if self.max_depth == depth and not game.terminal():
+            score = self.heuristic(game, node_id)
 
             self.tree[node_id]["score"] = score
 
@@ -215,9 +256,52 @@ class MinimaxOpponent:
 
         return val
 
-    def heuristic(self, state: Game) -> int:
+    def count_potential(self, own_board: int, opp_board: int) -> int:
         """
-        Empty heuristic placeholder for non-terminal states at depth cutoff K.
-        Convention: higher values favor the computer, lower values favor the human.
+        Computes a player's total positional/candidate score across all
+        unblocked 4-cell windows using `WINDOW_WEIGHTS`.
         """
-        return 0
+        groups = _count_window_groups(own_board, opp_board)
+
+        return sum(groups[k] * self.WINDOW_WEIGHTS[k] for k in (1, 2, 3, 4))
+
+    def heuristic(self, state: Game, node_id: int | None = None) -> int:
+        """
+        Evaluates a non-terminal board state at depth cutoff K.
+        Positive values favor the computer; negative values favor the human.
+        """
+        computer_turn = getattr(state, "computer_turn", 1)
+        if computer_turn == 0:
+            comp_board, human_board = state.player_1, state.player_2
+        else:
+            comp_board, human_board = state.player_2, state.player_1
+
+        comp_potential = self.count_potential(comp_board, human_board)
+        human_potential = self.count_potential(human_board, comp_board)
+        heuristic_score = comp_potential - human_potential
+
+        if node_id is not None and node_id in self.tree:
+            self.tree[node_id]["heuristic_score"] = heuristic_score
+
+        return heuristic_score
+
+
+
+def _count_window_groups(own_board: int, opp_board: int) -> dict[int, int]:
+    """
+    Counts unblocked 4-cell windows for `own_board` grouped by how many
+    of `own_board`'s pieces sit inside each window (1, 2, 3, or 4).
+    Any window where `opp_board` has at least one piece is blocked (ignored).
+    """
+    counts = {1: 0, 2: 0, 3: 0, 4: 0}
+
+    for mask in WINDOW_MASKS:
+        # Blocked if the opponent occupies any cell in this 4-cell window
+        if (opp_board & mask) != 0:
+            continue
+
+        own_pieces = (own_board & mask).bit_count()
+        if own_pieces > 0:
+            counts[own_pieces] += 1
+
+    return counts
