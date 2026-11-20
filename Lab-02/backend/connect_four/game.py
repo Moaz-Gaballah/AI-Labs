@@ -171,3 +171,15 @@ class Game:
         elif fours_p2 > fours_p1:
             return 1
         return -1  # Tie state indicator
+
+    def start(self, K: int, computer_turn: int = 1):
+        if K < 1:
+            raise ValueError("K (max_depth) must be at least 1.")
+        if computer_turn not in (0, 1):
+            raise ValueError("starting_turn and computer_turn must be 0 or 1.")
+
+        self.player_1 = 0
+        self.player_2 = 0
+
+        self.max_depth = K
+        self.computer_turn = computer_turn
