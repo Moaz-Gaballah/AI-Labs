@@ -22,7 +22,7 @@ class Game:
         self.player_2 = player_2
         self.computer_turn = computer_turn
 
-        if K < 1:
+        if K is not None and K < 1:
             raise ValueError("Depth limit \'k'\' can't be less than 1, got ", K)
 
         self.max_depth = K
@@ -78,7 +78,7 @@ class Game:
         new_p2 = self.player_2
 
         if col not in self.actions():
-            return Game(new_p1, new_p2, computer_turn=self.computer_turn)
+            return Game(new_p1, new_p2, computer_turn=self.computer_turn, K=self.max_depth)
 
         col_base = 7 * col
 
@@ -93,7 +93,7 @@ class Game:
 
                 break
 
-        return Game(new_p1, new_p2, computer_turn=self.computer_turn)
+        return Game(new_p1, new_p2, computer_turn=self.computer_turn, K=self.max_depth)
 
     @staticmethod
     def count_connected_fours(player_board: int) -> int:
@@ -156,7 +156,7 @@ class Game:
         fours_p1 = self.count_connected_fours(self.player_1)
         fours_p2 = self.count_connected_fours(self.player_2)
 
-        return fours_p1 - fours_p2 * (-1 if self.computer_turn == 1 else 1)
+        return fours_p1 - fours_p2
 
     def winner(self) -> int:
         """
@@ -171,6 +171,27 @@ class Game:
         elif fours_p2 > fours_p1:
             return 1
         return -1  # Tie state indicator
+
+    def to_matrix(self) -> list[list[int]]:
+        """
+        Helper for the API/UI layer: renders the bitboards as a 6x7 grid of
+        ints (0 = empty, 1 = player 1, 2 = player 2), with row 0 as the TOP
+        row of the board (natural top-down rendering order).
+        """
+        grid = [[0] * 7 for _ in range(6)]
+
+        for col in range(7):
+            col_base = 7 * col
+
+            for row in range(6):
+                bit = 1 << (col_base + row)
+
+                if self.player_1 & bit:
+                    grid[5 - row][col] = 1
+                elif self.player_2 & bit:
+                    grid[5 - row][col] = 2
+
+        return grid
 
     def start(self, K: int, computer_turn: int = 1):
         if K < 1:

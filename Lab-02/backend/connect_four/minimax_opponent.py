@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from game import Game
+from .game import Game
 
 # Precompute all 69 valid 4-in-a-row bitmasks on the 7x7 column-major board
 # (bit = 7 * col + row; stride +7 = next column, stride +1 = next row)
@@ -63,7 +63,8 @@ class MinimaxOpponent:
             "score": None,
             "best_child": None,
             "cutoff_triggered": False,
-            "heuristic_score": None
+            "heuristic_score": None,
+            "board": None
         }
 
         if parent_id is not None:
@@ -121,6 +122,7 @@ class MinimaxOpponent:
         is_max_root = game.turn == 0
 
         root_id = self._new_node(parent_id=None, action=None, depth=0, role="MAX" if is_max_root else "MIN")
+        self.tree[root_id]["board"] = game.to_matrix()
 
         best_score = -float("inf") if is_max_root else float("inf")
         best_action = None
@@ -133,6 +135,7 @@ class MinimaxOpponent:
 
             child_role = "MIN" if is_max_root else "MAX"
             child_id = self._new_node(parent_id=root_id, action=action, depth=1, role=child_role)
+            self.tree[child_id]["board"] = next_game.to_matrix()
 
             if is_max_root:
                 score = self.__min_value(next_game, alpha, beta, child_id, depth=1)
@@ -194,7 +197,9 @@ class MinimaxOpponent:
 
         for a in game.actions():
             child_id = self._new_node(parent_id=node_id, action=a, depth=depth + 1, role="MIN")
-            val2 = self.__min_value(game.result(a), alpha, beta, child_id, depth + 1)
+            next_state = game.result(a)
+            self.tree[child_id]["board"] = next_state.to_matrix()
+            val2 = self.__min_value(next_state, alpha, beta, child_id, depth + 1)
 
             self.tree[child_id]["score"] = val2
 
@@ -234,8 +239,10 @@ class MinimaxOpponent:
 
         for action in game.actions():
             child_id = self._new_node(parent_id=node_id, action=action, depth=depth + 1, role="MAX")
+            next_state = game.result(action)
+            self.tree[child_id]["board"] = next_state.to_matrix()
 
-            val2 = self.__max_value(game.result(action), alpha, beta, child_id, depth + 1)
+            val2 = self.__max_value(next_state, alpha, beta, child_id, depth + 1)
 
             self.tree[child_id]["score"] = val2
 
