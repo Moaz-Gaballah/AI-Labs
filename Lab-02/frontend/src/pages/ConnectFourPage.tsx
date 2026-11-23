@@ -161,6 +161,24 @@ export default function ConnectFourPage() {
 
     setError(null);
     setPhase("human-move");
+    const preMoveState = state;
+
+    // Optimistic render: drop the disc the instant it's clicked instead of
+    // waiting on the network round trip to /move -- every move still has
+    // to be confirmed by the backend (that's unavoidable once frontend and
+    // backend are fully decoupled), but there's no reason the player's own
+    // click should visibly wait on it. The real response below overwrites
+    // this with the authoritative board either way; on failure it's rolled
+    // back to preMoveState.
+    const optimisticBoard = state.board.map((row) => [...row]);
+    for (let row = 5; row >= 0; row--) {
+      if (optimisticBoard[row][col] === 0) {
+        optimisticBoard[row][col] = state.turn + 1;
+        break;
+      }
+    }
+    setState({ ...state, board: optimisticBoard });
+
     try {
       const afterHuman = await playHumanMove(col);
       setState(afterHuman);
@@ -173,6 +191,7 @@ export default function ConnectFourPage() {
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Move failed.");
+      setState(preMoveState);
     } finally {
       setPhase("idle");
     }

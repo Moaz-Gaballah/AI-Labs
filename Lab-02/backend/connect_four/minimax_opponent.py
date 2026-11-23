@@ -275,17 +275,20 @@ class MinimaxOpponent:
     def heuristic(self, state: Game, node_id: int | None = None) -> int:
         """
         Evaluates a non-terminal board state at depth cutoff K.
-        Positive values favor the computer; negative values favor the human.
-        """
-        computer_turn = getattr(state, "computer_turn", 1)
-        if computer_turn == 0:
-            comp_board, human_board = state.player_1, state.player_2
-        else:
-            comp_board, human_board = state.player_2, state.player_1
 
-        comp_potential = self.count_potential(comp_board, human_board)
-        human_potential = self.count_potential(human_board, comp_board)
-        heuristic_score = comp_potential - human_potential
+        Must use the SAME sign convention as `Game.utility()` (positive
+        favors player 1, negative favors player 2, independent of which
+        player the computer is), since both feed the same MAX(=player 1) /
+        MIN(=player 2) comparisons in __max_value / __min_value. This used
+        to be keyed off `computer_turn` instead (positive favors the
+        computer), which only agreed with `utility()` when the computer
+        was player 1 -- whenever the computer played as player 2 this
+        inverted the cutoff evaluation relative to what the MAX/MIN nodes
+        above it expected, corrupting move selection from that depth up.
+        """
+        p1_potential = self.count_potential(state.player_1, state.player_2)
+        p2_potential = self.count_potential(state.player_2, state.player_1)
+        heuristic_score = p1_potential - p2_potential
 
         if node_id is not None and node_id in self.tree:
             self.tree[node_id]["heuristic_score"] = heuristic_score
