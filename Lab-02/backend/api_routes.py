@@ -18,6 +18,10 @@ class GameSession:
         self.last_column_scores: dict[int, float] | None = None
         self.last_human_move: int | None = None
         self.last_computer_move: int | None = None
+        # One entry per computer turn this game, so the UI can navigate
+        # back through every search the computer has run so far, not just
+        # the latest one.
+        self.tree_history: list[dict] = []
 
 
 session = GameSession()
@@ -49,8 +53,9 @@ def _column_scores_from_tree() -> dict[int, float]:
 
 def _run_computer_turn(game: Game) -> Game:
     """Runs the minimax/alpha-beta search for the computer's move, applies
-    it, stores the tree + favored path + column scores for the API/UI, and
-    (via MinimaxOpponent.alpha_beta_search) prints the tree to the console."""
+    it, stores the tree + favored path + column scores for the API/UI
+    (including into the per-turn history), and (via
+    MinimaxOpponent.alpha_beta_search) prints the tree to the console."""
     action, favored_path = opp.alpha_beta_search(game)
 
     session.last_tree = opp.tree
@@ -62,6 +67,15 @@ def _run_computer_turn(game: Game) -> Game:
         return game
 
     session.last_computer_move = action
+    session.tree_history.append(
+        {
+            "tree": session.last_tree,
+            "favored_path": session.last_favored_path,
+            "column_scores": session.last_column_scores,
+            "computer_move": action,
+        }
+    )
+
     return game.result(action)
 
 
@@ -82,6 +96,7 @@ def _build_state(*, include_tree: bool) -> GameStateResponse:
         fours_p2=Game.count_connected_fours(game.player_2),
         last_human_move=session.last_human_move,
         last_computer_move=session.last_computer_move,
+        search_count=len(session.tree_history),
         tree=session.last_tree if include_tree else None,
         favored_path=session.last_favored_path if include_tree else None,
         column_scores=session.last_column_scores if include_tree else None,
@@ -96,6 +111,7 @@ def start_new_game(cfg: StartGameRequest):
     session.last_column_scores = None
     session.last_human_move = None
     session.last_computer_move = None
+    session.tree_history = []
 
     include_tree = False
 
@@ -109,7 +125,11 @@ def start_new_game(cfg: StartGameRequest):
 
 
 @router.post("/move", response_model=GameStateResponse)
-def play_move(move: PlayerMoveRequest):
+def play_human_move(move: PlayerMoveRequest):
+    """Applies ONLY the human's move. The computer's reply is a separate
+    call (/computer-move) so the frontend can show the human move landing
+    and the computer "thinking" as two distinct, visible steps instead of
+    one opaque round trip."""
     game = _require_game()
 
     if game.terminal():
@@ -123,19 +143,54 @@ def play_move(move: PlayerMoveRequest):
 
     session.last_human_move = move.col
     session.last_computer_move = None
-    game = game.result(move.col)
-    session.game = game
+    session.game = game.result(move.col)
 
-    include_tree = False
+    return _build_state(include_tree=False)
 
-    if not game.terminal():
-        game = _run_computer_turn(game)
-        session.game = game
-        include_tree = True
 
-    return _build_state(include_tree=include_tree)
+@router.post("/computer-move", response_model=GameStateResponse)
+def play_computer_move():
+    """Runs the computer's search + move. Call this right after /move
+    (when the game isn't already over) to get the computer's reply."""
+    game = _require_game()
+
+    if game.terminal():
+        raise HTTPException(status_code=400, detail="Game is already over.")
+
+    if game.turn != game.computer_turn:
+        raise HTTPException(status_code=400, detail="It's not the computer's turn.")
+
+    session.game = _run_computer_turn(game)
+
+    return _build_state(include_tree=True)
 
 
 @router.get("/state", response_model=GameStateResponse)
 def get_state():
     return _build_state(include_tree=session.last_tree is not None)
+
+
+@router.get("/tree/{step}")
+def get_tree_step(step: int):
+    """Returns the minimax tree for an earlier computer turn this game (0 =
+    the computer's first move), so the UI can step back through every
+    search that has run so far, not just the latest one."""
+    if not session.tree_history:
+        raise HTTPException(status_code=400, detail="No searches have run yet.")
+
+    if step < 0 or step >= len(session.tree_history):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Step {step} out of range (0..{len(session.tree_history) - 1}).",
+        )
+
+    entry = session.tree_history[step]
+
+    return {
+        "step": step,
+        "total": len(session.tree_history),
+        "tree": entry["tree"],
+        "favored_path": entry["favored_path"],
+        "column_scores": entry["column_scores"],
+        "computer_move": entry["computer_move"],
+    }

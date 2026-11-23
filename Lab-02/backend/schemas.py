@@ -6,7 +6,9 @@ from pydantic import BaseModel, Field
 class StartGameRequest(BaseModel):
     """Body for POST /api/game/new."""
 
-    max_depth: int = Field(..., ge=1, le=12, description="Minimax depth cutoff K")
+    # No tight UI-facing cap here -- the frontend warns/confirms above 5 and
+    # lets the person decide; this is just a sanity backstop.
+    max_depth: int = Field(..., ge=1, le=20, description="Minimax depth cutoff K")
     computer_turn: Literal[0, 1] = Field(
         ..., description="Which player slot (0 or 1) the computer controls"
     )
@@ -38,6 +40,10 @@ class GameStateResponse(BaseModel):
 
     last_human_move: Optional[int] = None
     last_computer_move: Optional[int] = None
+
+    # Number of computer searches run so far this game -- lets the frontend
+    # step back through every turn's tree, not just the latest.
+    search_count: int = 0
 
     # Populated only right after the computer searched for a move.
     tree: Optional[dict] = None
