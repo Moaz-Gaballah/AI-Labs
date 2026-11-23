@@ -37,9 +37,20 @@ export interface GameState {
   last_human_move: number | null;
   last_computer_move: number | null;
 
+  search_count: number;
+
   tree: TreeMap | null;
   favored_path: number[] | null;
   column_scores: Record<string, number> | null;
+}
+
+export interface TreeStep {
+  step: number;
+  total: number;
+  tree: TreeMap;
+  favored_path: number[];
+  column_scores: Record<string, number>;
+  computer_move: number;
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -69,13 +80,23 @@ export function startNewGame(maxDepth: number, computerTurn: 0 | 1): Promise<Gam
   });
 }
 
-export function playMove(col: number): Promise<GameState> {
+// Applies the human's move only -- the computer's reply is a separate call
+// (playComputerMove) so the UI can show each turn landing as its own step.
+export function playHumanMove(col: number): Promise<GameState> {
   return request<GameState>("/api/game/move", {
     method: "POST",
     body: JSON.stringify({ col }),
   });
 }
 
+export function playComputerMove(): Promise<GameState> {
+  return request<GameState>("/api/game/computer-move", { method: "POST" });
+}
+
 export function getState(): Promise<GameState> {
   return request<GameState>("/api/game/state");
+}
+
+export function getTreeStep(step: number): Promise<TreeStep> {
+  return request<TreeStep>(`/api/game/tree/${step}`);
 }

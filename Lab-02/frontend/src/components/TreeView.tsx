@@ -72,7 +72,7 @@ export default function TreeView({ tree, favoredPath }: TreeViewProps) {
 
   if (!tree || !("0" in tree)) {
     return (
-      <div style={{ color: "var(--muted)", fontSize: 14, padding: 16 }}>
+      <div style={{ color: "var(--muted)", fontSize: 16, padding: 16 }}>
         No search tree yet &mdash; the minimax tree for the computer's last move will
         appear here (it is also printed to the backend console every turn).
       </div>

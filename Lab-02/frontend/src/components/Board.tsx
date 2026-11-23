@@ -35,7 +35,7 @@ export default function Board({ board, columnScores, lastComputerMove, canPlay, 
               style={{
                 width: CELL,
                 textAlign: "center",
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: 600,
                 color: score === undefined ? "var(--muted)" : "var(--blue-dark)",
               }}
@@ -63,7 +63,7 @@ export default function Board({ board, columnScores, lastComputerMove, canPlay, 
                 background: "transparent",
                 border: "none",
                 color: clickable ? "var(--blue)" : "transparent",
-                fontSize: 18,
+                fontSize: 20,
                 lineHeight: "20px",
                 cursor: clickable ? "pointer" : "default",
               }}

@@ -5,6 +5,7 @@ interface ControlsProps {
   onComputerFirstChange: (v: boolean) => void;
   onReset: () => void;
   busy: boolean;
+  depthMax: number;
 }
 
 export default function Controls({
@@ -14,6 +15,7 @@ export default function Controls({
   onComputerFirstChange,
   onReset,
   busy,
+  depthMax,
 }: ControlsProps) {
   return (
     <div
@@ -21,21 +23,21 @@ export default function Controls({
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: 16,
-        padding: "12px 16px",
+        gap: 18,
+        padding: "14px 18px",
         background: "var(--blue-light)",
         border: "1px solid var(--border)",
         borderRadius: 8,
         marginBottom: 16,
       }}
     >
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
         Depth limit (K)
         <input
           type="number"
           min={1}
-          max={12}
-          value={maxDepth}
+          max={depthMax}
+          value={Number.isFinite(maxDepth) ? maxDepth : ""}
           onChange={(e) => {
             const raw = e.target.value;
             if (raw === "") {
@@ -49,18 +51,19 @@ export default function Controls({
             if (Number.isFinite(parsed)) onMaxDepthChange(parsed);
           }}
           onBlur={() => {
-            const clamped = Math.min(12, Math.max(1, Number.isFinite(maxDepth) ? Math.round(maxDepth) : 4));
+            const clamped = Math.min(depthMax, Math.max(1, Number.isFinite(maxDepth) ? Math.round(maxDepth) : 4));
             if (clamped !== maxDepth) onMaxDepthChange(clamped);
           }}
-          style={{ width: 56, padding: "4px 6px", border: "1px solid var(--border)", borderRadius: 4 }}
+          style={{ width: 64, padding: "6px 8px", fontSize: 16, border: "1px solid var(--border)", borderRadius: 4 }}
         />
       </label>
 
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
         <input
           type="checkbox"
           checked={computerFirst}
           onChange={(e) => onComputerFirstChange(e.target.checked)}
+          style={{ width: 16, height: 16 }}
         />
         Computer plays first
       </label>
@@ -73,13 +76,13 @@ export default function Controls({
           color: "#fff",
           border: "none",
           borderRadius: 6,
-          padding: "8px 18px",
-          fontSize: 14,
+          padding: "9px 20px",
+          fontSize: 16,
           fontWeight: 600,
           opacity: busy ? 0.6 : 1,
         }}
       >
-        {busy ? "Thinking..." : "Reset game"}
+        {busy ? "Please wait..." : "Reset game"}
       </button>
     </div>
   );

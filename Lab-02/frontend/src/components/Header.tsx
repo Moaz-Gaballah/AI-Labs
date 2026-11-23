@@ -20,11 +20,11 @@ export default function Header({ active, onChange }: HeaderProps) {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        height: 56,
+        height: 62,
         flexShrink: 0,
       }}
     >
-      <div style={{ fontWeight: 700, letterSpacing: 0.3 }}>AI Lab 2 &mdash; Adversarial Search</div>
+      <div style={{ fontWeight: 700, fontSize: 19, letterSpacing: 0.3 }}>AI Lab 2 &mdash; Adversarial Search</div>
       <nav style={{ display: "flex", gap: 4 }}>
         {tabs.map((tab) => {
           const isActive = tab.id === active;
@@ -37,8 +37,8 @@ export default function Header({ active, onChange }: HeaderProps) {
                 color: isActive ? "var(--blue-dark)" : "#fff",
                 border: "1px solid rgba(255,255,255,0.6)",
                 borderRadius: 6,
-                padding: "6px 16px",
-                fontSize: 14,
+                padding: "7px 18px",
+                fontSize: 16,
                 fontWeight: 600,
               }}
             >

@@ -43,7 +43,7 @@ export default function NodeInspector({ tree, nodeId, favored, onSelect, onClose
         position: "fixed",
         top: 72,
         right: 20,
-        width: 300,
+        width: 320,
         background: "#fff",
         border: "1px solid var(--border)",
         borderRadius: 10,
@@ -53,7 +53,7 @@ export default function NodeInspector({ tree, nodeId, favored, onSelect, onClose
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <strong style={{ fontSize: 14 }}>
+        <strong style={{ fontSize: 16 }}>
           Node #{node.id} {node.action === null ? "(ROOT)" : `(col ${node.action})`}
         </strong>
         <button
@@ -69,7 +69,7 @@ export default function NodeInspector({ tree, nodeId, favored, onSelect, onClose
         <MiniBoard board={node.board ?? []} />
       </div>
 
-      <div style={{ fontSize: 13, lineHeight: 1.7 }}>
+      <div style={{ fontSize: 15, lineHeight: 1.7 }}>
         <div>
           Role: <strong>{node.role}</strong> {node.role === "MAX" ? "▲" : "▼"}
         </div>
@@ -93,8 +93,8 @@ export default function NodeInspector({ tree, nodeId, favored, onSelect, onClose
 
 function navBtnStyle(disabled: boolean): CSSProperties {
   return {
-    fontSize: 12,
-    padding: "6px 8px",
+    fontSize: 14,
+    padding: "7px 9px",
     border: "1px solid var(--border)",
     borderRadius: 6,
     background: disabled ? "#f3f4f6" : "var(--blue-light)",

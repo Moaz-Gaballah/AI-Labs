@@ -139,14 +139,14 @@
 }
 
 .tree-node-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.3;
   color: var(--text);
   white-space: nowrap;
 }
 
 .tree-node-score {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text);
 }
@@ -155,7 +155,7 @@
   display: flex;
   gap: 18px;
   align-items: center;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-bottom: 8px;
   flex-wrap: wrap;
