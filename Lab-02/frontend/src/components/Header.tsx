@@ -1,4 +1,4 @@
-export type Tab = "connect4" | "part-b";
+export type Tab = "connect4" | "sudoko";
 
 interface HeaderProps {
   active: Tab;
@@ -6,8 +6,8 @@ interface HeaderProps {
 }
 
 const tabs: { id: Tab; label: string }[] = [
+  { id: "sudoko", label: "Sudoko" },
   { id: "connect4", label: "Connect 4" },
-  { id: "part-b", label: "Part B" },
 ];
 
 export default function Header({ active, onChange }: HeaderProps) {
@@ -24,7 +24,7 @@ export default function Header({ active, onChange }: HeaderProps) {
         flexShrink: 0,
       }}
     >
-      <div style={{ fontWeight: 700, fontSize: 19, letterSpacing: 0.3 }}>AI Lab 2 &mdash; Adversarial Search</div>
+      <div style={{ fontWeight: 700, fontSize: 19, letterSpacing: 0.3 }}>AI Lab 2</div>
       <nav style={{ display: "flex", gap: 4 }}>
         {tabs.map((tab) => {
           const isActive = tab.id === active;

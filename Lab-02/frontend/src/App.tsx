@@ -1,16 +1,16 @@
 import { useState } from "react";
 import Header, { type Tab } from "./components/Header";
 import ConnectFourPage from "./pages/ConnectFourPage";
-import PartB from "./pages/PartB";
+import Sudoko from "./pages/Sudoko.tsx";
 
 function App() {
-  const [tab, setTab] = useState<Tab>("connect4");
+  const [tab, setTab] = useState<Tab>("sudoko");
 
   return (
     <>
       <Header active={tab} onChange={setTab} />
       <main style={{ flex: 1, background: "var(--bg)" }}>
-        {tab === "connect4" ? <ConnectFourPage /> : <PartB />}
+        {tab === "connect4" ? <ConnectFourPage /> : <Sudoko />}
       </main>
     </>
   );
