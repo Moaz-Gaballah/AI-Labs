@@ -20,8 +20,31 @@ class Sudoko:
 
 
 
-    def load_board(self, board: list[list[int]]) -> None:
-        pass
+    def load_board(self, board: list[list[int]]) -> tuple[int, int] | None:
+        """
+        check the validity of the board loaded from the user and return the 
+        index of the error or if it's unsolvable return 9,9
+        """
+        self.board = board
+        self.main_frame_row = [set() for _ in range(9)]
+        self.main_frame_col = [set() for _ in range(9)]
+
+        for i in range(9):
+            for j in range(9):
+                value = board[i][j]
+
+                if value == 0:
+                    continue
+                
+                if self.is_valid_placement(i, j, value):
+                    self.main_frame_row[i].add(value)
+                    self.main_frame_col[j].add(value)
+                else:
+                    return i, j
+
+        if not self.is_solvable():
+            return 9, 9
+
 
     def is_valid_placement(self, row: int, col: int, value: int) -> bool:
         """
