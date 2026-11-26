@@ -1,0 +1,68 @@
+/* 9x9 Sudoku grid, white/blue theme to match the rest of the app. Thicker
+   blue-dark borders mark the 3x3 box boundaries; thin --border lines mark
+   ordinary cell edges. */
+
+.sudoku-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 42px);
+  grid-template-rows: repeat(9, 42px);
+  border: 2px solid var(--blue-dark);
+  width: fit-content;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.sudoku-cell {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  text-align: center;
+  padding: 0;
+  margin: 0;
+}
+
+input.sudoku-cell {
+  outline: none;
+}
+
+input.sudoku-cell:focus {
+  background: var(--blue-light);
+}
+
+input.sudoku-cell:disabled {
+  color: var(--muted);
+  background: #f8fafc;
+}
+
+.sudoku-cell.border-left {
+  border-left: 2px solid var(--blue-dark);
+}
+
+.sudoku-cell.border-top {
+  border-top: 2px solid var(--blue-dark);
+}
+
+.sudoku-cell.border-right {
+  border-right: 2px solid var(--blue-dark);
+}
+
+.sudoku-cell.border-bottom {
+  border-bottom: 2px solid var(--blue-dark);
+}
+
+/* The agent's suggested next move in Mode 2. */
+.sudoku-cell.highlight {
+  background: var(--blue-light);
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
