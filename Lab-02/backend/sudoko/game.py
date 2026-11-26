@@ -1,13 +1,24 @@
 from .solver import SudokoSolver
 class Sudoko:
 
+    _level = {
+        "easy": 1,
+        "medium": 2,
+        "hard": 3
+    }
+
     def __init__(self) -> None:
         self.board = [[0] * 9  for _ in range(9)]
         self.main_frame_row = [set() for _ in range(9)]
         self.main_frame_col = [set() for _ in range(9)]
 
     def generate_puzzle(self, difficulty: str) -> list[list[int]]:
-        pass
+        if difficulty not in self._level:
+            raise ValueError("Enter a valid difficulty")
+
+        level = self._level[difficulty] * 2  #number of empty cells in each box(3 * 3)  
+
+
 
     def load_board(self, board: list[list[int]]) -> None:
         pass
