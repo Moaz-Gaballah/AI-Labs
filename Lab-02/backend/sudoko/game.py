@@ -2,9 +2,9 @@ from .solver import SudokoSolver
 class Sudoko:
 
     _level = {
-        "easy": 1,
-        "medium": 2,
-        "hard": 3
+        "easy": 2,
+        "medium": 4,
+        "hard": 6
     }
 
     def __init__(self) -> None:
@@ -16,7 +16,7 @@ class Sudoko:
         if difficulty not in self._level:
             raise ValueError("Enter a valid difficulty")
 
-        level = self._level[difficulty] * 2  #number of empty cells in each box(3 * 3)  
+        level = self._level[difficulty]   #number of empty cells in each box(3 * 3)  
 
 
 
