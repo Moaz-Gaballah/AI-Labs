@@ -2,7 +2,9 @@
 class Sudoko:
 
     def __init__(self) -> None:
-        pass
+        self.board = [[0] * 9  for _ in range(9)]
+        self.main_frame_row = [set() for _ in range(9)]
+        self.main_frame_col = [set() for _ in range(9)]
 
     def generate_puzzle(self, difficulty: str) -> list[list[int]]:
         pass
@@ -11,10 +13,34 @@ class Sudoko:
         pass
 
     def is_valid_placement(self, row: int, col: int, value: int) -> bool:
-        pass
+        """
+        It checks if the input of this vlaue on this cell valid or not.
+        It checks if its row has a duplicate or its column, or the box it
+        belongs to 
+        """
+        if value in self.main_frame_row[row] or value in self.main_frame_col[col]:
+            return False
+
+        start_row = (row // 3) * 3     #start of row index of its box
+        start_col = (col // 3) * 3     #start of col index of its box
+
+        for i in range(start_row, start_row+3):
+            if i == row:
+                continue
+            for j in range(start_col, start_col + 3):
+                if j == col:
+                    continue
+
+                if self.board[i][j] == value:
+                    return False
+
+        return True
+
+
 
     def is_solvable(self) -> bool:
         pass
 
     def to_matrix(self) -> list[list[int]]:
-        pass
+
+        return [row[:] for row in self.board]
