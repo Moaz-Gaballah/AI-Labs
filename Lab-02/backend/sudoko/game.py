@@ -1,4 +1,4 @@
-
+from .solver import SudokoSolver
 class Sudoko:
 
     def __init__(self) -> None:
@@ -39,7 +39,14 @@ class Sudoko:
 
 
     def is_solvable(self) -> bool:
-        pass
+        solver = SudokoSolver()
+
+        new_board = solver.solve([row[:] for row in self.board])
+
+        if new_board is not None:
+            return True
+        return False
+            
 
     def to_matrix(self) -> list[list[int]]:
 
