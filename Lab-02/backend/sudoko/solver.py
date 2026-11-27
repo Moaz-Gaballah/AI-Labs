@@ -121,10 +121,22 @@ class SudokoSolver:
 
 
     def step(self) -> dict:
+        """
+        Should advance the solution one step at a time instead of the whole game at once.
+        Needs to keep a state for it across all calls.
+        """
         pass
 
     def arc_consistency_trace(self) -> list[dict]:
+        """
+        Returns a recorded history of the algorithm actions, incorrect discoveries,
+        backtracking, etc....
+        """
         pass
 
     def hint(self, board: list[list[int]]) -> dict:
+        """
+        Suggests one next move instead of a full solve, without mutating or filling
+         the session board. Ignore it, would be removed later.
+        """
         pass
