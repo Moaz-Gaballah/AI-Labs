@@ -69,12 +69,15 @@ class SudokoSolver:
         return True
 
     def select_var(self):
-
-        for i,j in self._variables:
-            if (i, j) not in self._assigned:
-                return i,j
-
-        return 0,0
+        least = 10                      
+        var = None
+        for key, domain in self._domain.items():
+            if key in self._assigned:
+                continue
+            if len(domain) < least:
+                least = len(domain)
+                var = key
+        return var
 
     def variables_setup(self, board):
         for i in range(9):
