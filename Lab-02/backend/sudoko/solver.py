@@ -106,7 +106,7 @@ class SudokoSolver:
             board[i][j] = value
 
             if self.arc(queue):
-                result = self.solve(board)
+                result = self._solve(board)
 
                 if(result):
                     return result
@@ -119,7 +119,7 @@ class SudokoSolver:
 
     def solve(self, board):
         self.variables_setup(board)
-        self._solve(board)
+        return self._solve(board)
 
 
     def step(self) -> dict:
