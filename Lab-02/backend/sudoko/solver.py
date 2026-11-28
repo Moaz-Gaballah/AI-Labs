@@ -426,9 +426,69 @@ class SudokoSolver:
         """Return a copy of the recorded AC-3 and search trace."""
         return copy.deepcopy(self._trace)
 
-    def hint(self, board: list[list[int]]) -> dict:
+    @staticmethod
+    def hint(board: list[list[int]]) -> dict:
         """
-        Suggests one next move instead of a full solve, without mutating or filling
-         the session board. Ignore it, would be removed later.
+        Suggest a single valid next move for `board` without mutating it.
+        Prefers a forced single-candidate cell from AC-3, falling back to a
+        full solve on a temporary solver instance.
+
+        A stateless value as a single board that has been entered by the user
+        might have multiple solutions, which can be guided by the solving user
         """
-        pass
+        temp_solver = SudokoSolver()
+        board_copy = copy.deepcopy(board)
+        temp_solver.variables_setup(board_copy)
+
+        if not temp_solver.arc():
+            raise ValueError("Current board has no valid solution.")
+
+        # Prefer a cell narrowed down to 1 candidate purely by AC-3
+        for r in range(9):
+            for c in range(9):
+                if board[r][c] == 0 and len(temp_solver._domain[(r, c)]) == 1:
+                    val = next(iter(temp_solver._domain[(r, c)]))
+                    return {
+                        "row": r,
+                        "col": c,
+                        "value": val,
+                        "explanation": (
+                            f"Arc consistency eliminates all other candidates for cell ({r + 1}, {c + 1}), "
+                            f"leaving {val} as the only valid digit."
+                        ),
+                    }
+
+        # Otherwise solve the temporary board and suggest the most constrained empty cell
+        target = temp_solver.select_var()
+
+        solved_board = temp_solver._solve(board_copy)
+
+        if solved_board is None:
+            raise ValueError("Current board has no valid solution.")
+
+        if target is None:
+            for r in range(9):
+                for c in range(9):
+                    if board[r][c] == 0:
+                        target = (r, c)
+
+                        break
+
+                if target is not None:
+                    break
+
+        if target is None:
+            raise ValueError("Board is already completely filled.")
+
+        r, c = target
+        val = solved_board[r][c]
+
+        return {
+            "row": r,
+            "col": c,
+            "value": val,
+            "explanation": (
+                f"Placing {val} at cell ({r + 1}, {c + 1}) keeps the puzzle solvable "
+                f"based on constraint propagation and search."
+            ),
+        }
