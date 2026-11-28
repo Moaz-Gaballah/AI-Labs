@@ -1,5 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
+import copy
+
 from sudoko import Sudoko, SudokoSolver
 from sudoku_schemas import (
     ArcTraceResponse,
@@ -33,15 +35,15 @@ def _empty_board() -> list[list[int]]:
 
 session = SudokuSession()
 
-def _state(*, message: str | None = None) -> SudokuStateResponse:
+def _state(*, message: str | None = None, implemented: bool = True) -> SudokuStateResponse:
     return SudokuStateResponse(
         mode=session.mode,
-        board=session.board,
+        board=copy.deepcopy(session.board),
 
         solved=session.solved,
         step_count=session.step_count,
 
-        implemented=False,
+        implemented=implemented,
         message=message,
     )
 
@@ -52,11 +54,13 @@ def new_puzzle(req: NewPuzzleRequest):
     fresh, randomly-filled, solvable puzzle via backtracking."""
     session.mode = "auto"
     session.solved = False
-
     session.step_count = 0
-    session.board = _empty_board()
-
     session.board = game.generate_puzzle(req.difficulty)
+
+    try:
+        solver.variables_setup(copy.deepcopy(session.board))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return _state()
 
@@ -67,7 +71,10 @@ def get_hint(req: HintRequest):
     never pushed to the session board here -- only sent along with this
     one request); this asks the (not-yet-implemented) solver to suggest a
     single next move without filling in the rest for them."""
-    suggestion = solver.hint(req.board)
+    try:
+        suggestion = solver.hint(req.board)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return HintResponse(implemented=True, **suggestion)
 
@@ -82,7 +89,11 @@ def load_manual_board(req: SubmitBoardRequest):
     session.step_count = 0
     session.board = req.board
 
-    game.load_board(req.board)
+    try:
+        game.load_board(req.board)
+        solver.variables_setup(copy.deepcopy(session.board))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return _state()
 
@@ -92,9 +103,14 @@ def solve():
     """Runs the full CSP solve (arc consistency + backtracking) on the
     current session's board, for either mode."""
     if session.mode is None:
-        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")
+        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")[cite: 1]
 
-    session.board = solver.solve(session.board)
+    solved_board = solver.solve(copy.deepcopy(session.board))
+    if solved_board is None:
+        session.solved = False
+        return _state(message="No valid solution exists for the current board.")
+
+    session.board = solved_board
     session.solved = True
 
     return _state()
@@ -105,12 +121,21 @@ def step():
     """Advances the solve by a single arc-consistency revision / backtracking
     choice, for Mode 1's 'watch the agent think' animation."""
     if session.mode is None:
-        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")
+        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")[cite: 1]
 
-    solver.step()
+    try:
+        step_result = solver.step()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    session.board = step_result["board"]
+    session.solved = step_result["solved"]
+
     session.step_count += 1
 
-    return _state()
+    event_action = step_result.get("event", {}).get("action")
+
+    return _state(message=f"Step action: {event_action}" if event_action else None)
 
 
 @router.get("/arc-trace", response_model=ArcTraceResponse)
@@ -128,9 +153,11 @@ def get_state():
 @router.post("/reset", response_model=SudokuStateResponse)
 def reset():
     session.mode = None
-    session.board = _empty_board()
 
+    session.board = _empty_board()
     session.solved = False
+
     session.step_count = 0
+    solver.variables_setup(copy.deepcopy(session.board))
 
     return _state()
