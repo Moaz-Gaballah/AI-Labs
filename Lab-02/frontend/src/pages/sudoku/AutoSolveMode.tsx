@@ -1,6 +1,7 @@
 import { useState } from "react";
 import SudokuBoard from "../../components/SudokuBoard";
-import { primaryButtonStyle, secondaryButtonStyle } from "../../components/buttonStyles";
+import SudokuModeLayout from "../../components/SudokuModeLayout";
+import { primaryButtonStyle, secondaryButtonStyle, noticeBoxStyle } from "../../components/buttonStyles";
 import { newSudokuPuzzle, resetSudoku, solveSudoku, type SudokuDifficulty, type SudokuState } from "../../api";
 
 const EMPTY_BOARD: number[][] = Array.from({ length: 9 }, () => Array(9).fill(0));
@@ -24,23 +25,20 @@ export default function AutoSolveMode() {
     }
   };
 
-  return (
-    <div>
-      <p style={{ color: "var(--muted)", marginTop: 0, maxWidth: 560 }}>
-        The agent generates its own solvable puzzle, then solves it with arc
-        consistency and backtracking. Every control below is wired to the
-        backend already -- the generation/solving algorithm itself is the
-        next piece to fill in.
-      </p>
+  const controls = (
+      <>
+        <p style={{ color: "var(--muted)", marginTop: 0, fontSize: 15 }}>
+          The agent generates its own solvable puzzle, then solves it with arc
+          consistency and backtracking.
+        </p>
 
-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 15 }}>
           Difficulty
           <select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as SudokuDifficulty)}
-            disabled={busy}
-            style={{ padding: "6px 10px", fontSize: 15, borderRadius: 6, border: "1px solid var(--border)" }}
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value as SudokuDifficulty)}
+              disabled={busy}
+              style={{ padding: "8px 10px", fontSize: 15, borderRadius: 6, border: "1px solid var(--border)" }}
           >
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
@@ -57,31 +55,16 @@ export default function AutoSolveMode() {
         <button disabled={busy} onClick={() => run(resetSudoku)} style={secondaryButtonStyle(busy)}>
           Reset
         </button>
-      </div>
 
-      {notice && (
-        <div
-          style={{
-            color: "#9a4b00",
-            background: "#fff3e0",
-            padding: "10px 14px",
-            borderRadius: 6,
-            marginBottom: 16,
-            fontSize: 15,
-            maxWidth: 560,
-          }}
-        >
-          {notice}
-        </div>
-      )}
+        {notice && <div style={noticeBoxStyle}>{notice}</div>}
 
-      <SudokuBoard board={state?.board ?? EMPTY_BOARD} />
-
-      {state && (
-        <div style={{ marginTop: 14, fontSize: 15, color: "var(--muted)" }}>
-          Status: {state.solved ? "Solved" : "Not solved yet"} &nbsp;|&nbsp; Steps run: {state.step_count}
-        </div>
-      )}
-    </div>
+        {state && (
+            <div style={{ fontSize: 14, color: "var(--muted)" }}>
+              Status: {state.solved ? "Solved" : "Not solved yet"} &nbsp;|&nbsp; Steps run: {state.step_count}
+            </div>
+        )}
+      </>
   );
+
+  return <SudokuModeLayout controls={controls} board={<SudokuBoard board={state?.board ?? EMPTY_BOARD} />} />;
 }

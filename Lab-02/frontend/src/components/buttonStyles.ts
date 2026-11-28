@@ -26,3 +26,23 @@ export function secondaryButtonStyle(disabled: boolean) {
     opacity: disabled ? 0.6 : 1,
   } as const;
 }
+
+// An orange "heads up" box -- used for errors and the "not implemented
+// yet" 501 messages.
+export const noticeBoxStyle = {
+  color: "#9a4b00",
+  background: "#fff3e0",
+  padding: "10px 14px",
+  borderRadius: 6,
+  fontSize: 14,
+} as const;
+
+// A blue "here's a hint" box, matching the board's highlight color.
+export const hintBoxStyle = {
+  color: "var(--blue-dark)",
+  background: "var(--blue-light)",
+  padding: "10px 14px",
+  borderRadius: 6,
+  fontSize: 14,
+  fontWeight: 600,
+} as const;

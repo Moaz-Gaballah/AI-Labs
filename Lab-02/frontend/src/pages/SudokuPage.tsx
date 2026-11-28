@@ -1,54 +1,59 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import AutoSolveMode from "./sudoku/AutoSolveMode";
 import InteractiveHelpMode from "./sudoku/InteractiveHelpMode";
 import ManualInputMode from "./sudoku/ManualInputMode";
+import InputHintsMode from "./sudoku/InputHintsMode";
 
-type SudokuModeTab = "mode1" | "mode2" | "mode3";
+type SudokuModeTab = "mode1" | "mode2" | "mode3" | "mode4";
 
-function ModeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        background: active ? "var(--blue)" : "#fff",
-        color: active ? "#fff" : "var(--blue-dark)",
-        border: "1px solid var(--border)",
-        borderRadius: 6,
-        padding: "9px 16px",
-        fontSize: 15,
-        fontWeight: 600,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
+const MODE_OPTIONS: { id: SudokuModeTab; label: string }[] = [
+    { id: "mode1", label: "Mode 1 \u00b7 Watch the AI solve" },
+    { id: "mode2", label: "Mode 2 \u00b7 Solve it yourself, with hints" },
+    { id: "mode3", label: "Mode 3 \u00b7 Enter a puzzle & watch AI solve" },
+    { id: "mode4", label: "Mode 4 \u00b7 Enter a puzzle & ask for hints" },
+];
 
 export default function SudokuPage() {
-  const [modeTab, setModeTab] = useState<SudokuModeTab>("mode1");
+    const [modeTab, setModeTab] = useState<SudokuModeTab>("mode1");
 
-  return (
-    <div style={{ maxWidth: 820, margin: "0 auto", padding: "24px 20px 40px" }}>
-      <h1 style={{ fontSize: 30, margin: "0 0 6px" }}>Sudoku &mdash; CSP with Arc Consistency</h1>
-      <p style={{ margin: "0 0 20px", color: "var(--muted)", fontSize: 16 }}>
-        9&times;9 Sudoku solved as a constraint-satisfaction problem (arc consistency + backtracking).
-      </p>
+    return (
+        <div style={{ maxWidth: 1080, margin: "0 auto", padding: "24px 20px 40px" }}>
+            <h1 style={{ fontSize: 30, margin: "0 0 6px" }}>Sudoku &mdash; CSP with Arc Consistency</h1>
+            <p style={{ margin: "0 0 20px", color: "var(--muted)", fontSize: 16 }}>
+                9&times;9 Sudoku solved as a constraint-satisfaction problem (arc consistency + backtracking).
+            </p>
 
-      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
-        <ModeButton active={modeTab === "mode1"} onClick={() => setModeTab("mode1")}>
-          Mode 1 &middot; Watch the AI solve
-        </ModeButton>
-        <ModeButton active={modeTab === "mode2"} onClick={() => setModeTab("mode2")}>
-          Mode 2 &middot; Solve it yourself, with hints
-        </ModeButton>
-        <ModeButton active={modeTab === "mode3"} onClick={() => setModeTab("mode3")}>
-          Mode 3 &middot; Enter a puzzle &amp; watch AI solve
-        </ModeButton>
-      </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 28 }}>
+                <label htmlFor="sudoku-mode-select" style={{ fontSize: 15, fontWeight: 600, color: "var(--blue-dark)" }}>
+                    Mode
+                </label>
+                <select
+                    id="sudoku-mode-select"
+                    value={modeTab}
+                    onChange={(e) => setModeTab(e.target.value as SudokuModeTab)}
+                    style={{
+                        padding: "8px 12px",
+                        fontSize: 15,
+                        fontWeight: 600,
+                        borderRadius: 6,
+                        border: "1px solid var(--border)",
+                        color: "var(--blue-dark)",
+                        background: "#fff",
+                        minWidth: 340,
+                    }}
+                >
+                    {MODE_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                        </option>
+                    ))}
+                </select>
+            </div>
 
-      {modeTab === "mode1" && <AutoSolveMode />}
-      {modeTab === "mode2" && <InteractiveHelpMode />}
-      {modeTab === "mode3" && <ManualInputMode />}
-    </div>
-  );
+            {modeTab === "mode1" && <AutoSolveMode />}
+            {modeTab === "mode2" && <InteractiveHelpMode />}
+            {modeTab === "mode3" && <ManualInputMode />}
+            {modeTab === "mode4" && <InputHintsMode />}
+        </div>
+    );
 }

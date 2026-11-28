@@ -1,0 +1,93 @@
+import { useState } from "react";
+import SudokuBoard from "../../components/SudokuBoard";
+import SudokuModeLayout from "../../components/SudokuModeLayout";
+import BoardJsonImport from "../../components/BoardJsonImport";
+import { primaryButtonStyle, secondaryButtonStyle, noticeBoxStyle, hintBoxStyle } from "../../components/buttonStyles";
+import { getSudokuHint, type SudokuHint } from "../../api";
+
+function emptyBoard(): number[][] {
+    return Array.from({ length: 9 }, () => Array(9).fill(0));
+}
+
+/**
+ * Mode 4: the user brings a puzzle they already have (typed in by hand or
+ * imported from a JSON file) and asks the agent for hints on it, one cell
+ * at a time -- same hint mechanism as Mode 2, but centered on "I already
+ * have a puzzle, help me with it" rather than "I'm solving from scratch."
+ */
+export default function InputHintsMode() {
+    const [board, setBoard] = useState<number[][]>(emptyBoard());
+    const [hint, setHint] = useState<SudokuHint | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
+
+    const handleCellChange = (row: number, col: number, value: number) => {
+        setBoard((prev) => {
+            const next = prev.map((r) => [...r]);
+            next[row][col] = value;
+            return next;
+        });
+        setHint(null);
+    };
+
+    const handleImport = (loaded: number[][]) => {
+        setBoard(loaded);
+        setHint(null);
+        setNotice(null);
+    };
+
+    const askForHint = async () => {
+        setBusy(true);
+        setNotice(null);
+        try {
+            const result = await getSudokuHint(board);
+            setHint(result);
+            if (!result.implemented && result.message) setNotice(result.message);
+        } catch (e) {
+            setNotice(e instanceof Error ? e.message : "Request failed.");
+            setHint(null);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const handleClear = () => {
+        setBoard(emptyBoard());
+        setHint(null);
+        setNotice(null);
+    };
+
+    const highlight = hint?.implemented && hint.row !== null && hint.col !== null ? { row: hint.row, col: hint.col } : null;
+
+    const controls = (
+        <>
+            <p style={{ color: "var(--muted)", marginTop: 0, fontSize: 15 }}>
+                Load a puzzle you already have &mdash; type it in or import a JSON
+                file &mdash; then ask the agent for hints as you go. It suggests one
+                cell at a time instead of solving the whole thing for you.
+            </p>
+
+            <BoardJsonImport onLoad={handleImport} onError={setNotice} disabled={busy} />
+            <button disabled={busy} onClick={askForHint} style={primaryButtonStyle(busy)}>
+                Get a hint
+            </button>
+            <button disabled={busy} onClick={handleClear} style={secondaryButtonStyle(busy)}>
+                Clear board
+            </button>
+
+            {notice && <div style={noticeBoxStyle}>{notice}</div>}
+            {hint?.implemented && (
+                <div style={hintBoxStyle}>
+                    Try row {hint.row! + 1}, column {hint.col! + 1}: place {hint.value}. {hint.explanation}
+                </div>
+            )}
+        </>
+    );
+
+    return (
+        <SudokuModeLayout
+            controls={controls}
+            board={<SudokuBoard board={board} editable onCellChange={handleCellChange} highlight={highlight} />}
+        />
+    );
+}

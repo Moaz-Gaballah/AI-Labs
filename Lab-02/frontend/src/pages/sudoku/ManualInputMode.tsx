@@ -1,6 +1,8 @@
 import { useState } from "react";
 import SudokuBoard from "../../components/SudokuBoard";
-import { primaryButtonStyle, secondaryButtonStyle } from "../../components/buttonStyles";
+import SudokuModeLayout from "../../components/SudokuModeLayout";
+import BoardJsonImport from "../../components/BoardJsonImport";
+import { primaryButtonStyle, secondaryButtonStyle, noticeBoxStyle } from "../../components/buttonStyles";
 import { loadManualSudokuBoard, resetSudoku, solveSudoku, type SudokuState } from "../../api";
 
 function emptyBoard(): number[][] {
@@ -21,6 +23,12 @@ export default function ManualInputMode() {
     });
   };
 
+  const handleImport = (loaded: number[][]) => {
+    setBoard(loaded);
+    setState(null);
+    setNotice(null);
+  };
+
   const submitAndSolve = async () => {
     setBusy(true);
     setNotice(null);
@@ -39,61 +47,45 @@ export default function ManualInputMode() {
     setBusy(true);
     setNotice(null);
     try {
-      const next = await resetSudoku();
-      setState(null);
-      void next;
+      await resetSudoku();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Request failed.");
     } finally {
+      setState(null);
       setBoard(emptyBoard());
       setBusy(false);
     }
   };
 
-  // Once the backend has responded, show its board (read-only); otherwise
-  // the user is still editing their own input.
   const displayedBoard = state?.board ?? board;
   const editable = !state;
 
-  return (
-    <div>
-      <p style={{ color: "var(--muted)", marginTop: 0, maxWidth: 560 }}>
-        Type in your own puzzle (leave a cell blank for empty), then have the
-        agent validate and solve it with arc consistency and backtracking.
-      </p>
+  const controls = (
+      <>
+        <p style={{ color: "var(--muted)", marginTop: 0, fontSize: 15 }}>
+          Type in your own puzzle (leave a cell blank for empty), or load one
+          from a JSON file, then have the agent validate and solve it.
+        </p>
 
-      <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
+        <BoardJsonImport onLoad={handleImport} onError={setNotice} disabled={busy || !editable} />
         <button disabled={busy} onClick={submitAndSolve} style={primaryButtonStyle(busy)}>
           Submit &amp; solve
         </button>
         <button disabled={busy} onClick={handleClear} style={secondaryButtonStyle(busy)}>
           Clear board
         </button>
-      </div>
 
-      {notice && (
-        <div
-          style={{
-            color: "#9a4b00",
-            background: "#fff3e0",
-            padding: "10px 14px",
-            borderRadius: 6,
-            marginBottom: 16,
-            fontSize: 15,
-            maxWidth: 560,
-          }}
-        >
-          {notice}
-        </div>
-      )}
+        {notice && <div style={noticeBoxStyle}>{notice}</div>}
+        {state && (
+            <div style={{ fontSize: 14, color: "var(--muted)" }}>Status: {state.solved ? "Solved" : "Not solved yet"}</div>
+        )}
+      </>
+  );
 
-      <SudokuBoard board={displayedBoard} editable={editable} onCellChange={handleCellChange} />
-
-      {state && (
-        <div style={{ marginTop: 14, fontSize: 15, color: "var(--muted)" }}>
-          Status: {state.solved ? "Solved" : "Not solved yet"}
-        </div>
-      )}
-    </div>
+  return (
+      <SudokuModeLayout
+          controls={controls}
+          board={<SudokuBoard board={displayedBoard} editable={editable} onCellChange={handleCellChange} />}
+      />
   );
 }
