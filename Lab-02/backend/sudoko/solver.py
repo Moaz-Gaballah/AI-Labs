@@ -296,10 +296,131 @@ class SudokoSolver:
 
     def step(self) -> dict:
         """
-        Should advance the solution one step at a time instead of the whole game at once.
-        Needs to keep a state for it across all calls.
+        Advance the solve by one micro-step (one arc revision or one branch choice).
+        Returns the trace event produced by this step along with current status flags.
         """
-        pass
+        if self._step_board is None:
+            raise RuntimeError("Solver is not initialized. Call variables_setup(board) first.")
+
+        if self._step_done:
+            return {
+                "done": True,
+                "solved": self._step_solved,
+
+                "board": copy.deepcopy(self._step_board),
+                "event": {"action": "finished"},
+            }
+
+        if self._step_queue:
+            arc_pair = self._step_queue.popleft()
+
+            self._step_queued.discard(arc_pair)
+            (r1, c1), (r2, c2) = arc_pair
+
+            revised = self.revise(r1, c1, r2, c2)
+            event = self._trace[-1]
+
+            if revised:
+                if len(self._domain[(r1, c1)]) == 0:
+                    self._record_trace("contradiction", cell=[r1, c1], arc=[[r1, c1], [r2, c2]])
+
+                    event = self._rollback_step_branch() or event
+                else:
+                    if len(self._domain[(r1, c1)]) == 1:
+                        self._step_board[r1][c1] = next(iter(self._domain[(r1, c1)]))
+
+                    for neigh in self.neighbour(r1, c1):
+                        next_arc = (neigh, (r1, c1))
+
+                        if next_arc not in self._step_queued:
+                            self._step_queue.append(next_arc)
+                            self._step_queued.add(next_arc)
+
+            if not self._step_done and self._is_solved():
+                self._sync_board_from_domains(self._step_board)
+                self._step_done = True
+
+                self._step_solved = True
+                event = self._record_trace("solved")
+
+            return {
+                "done": self._step_done,
+                "solved": self._step_solved,
+
+                "board": copy.deepcopy(self._step_board),
+                "event": event,
+            }
+
+        if self._is_solved():
+            self._sync_board_from_domains(self._step_board)
+
+            self._step_done = True
+            self._step_solved = True
+
+            event = self._record_trace("solved")
+
+            return {
+                "done": True,
+                "solved": True,
+
+                "board": copy.deepcopy(self._step_board),
+                "event": event,
+            }
+
+        selected = self.select_var()
+
+        if selected is None:
+            event = self._rollback_step_branch()
+
+            return {
+                "done": self._step_done,
+                "solved": self._step_solved,
+
+                "board": copy.deepcopy(self._step_board),
+                "event": event,
+            }
+
+        r, c = selected
+
+        candidates = sorted(self._domain[(r, c)])
+        chosen = candidates.pop(0)
+
+        self._step_stack.append({
+            "cell": (r, c),
+
+            "candidates": candidates,
+            "domain_backup": copy.deepcopy(self._domain),
+
+            "assigned_backup": set(self._assigned),
+            "board_backup": copy.deepcopy(self._step_board),
+        })
+
+        self._assigned.add((r, c))
+
+        self._domain[(r, c)] = {chosen}
+        self._step_board[r][c] = chosen
+
+        for neigh in self.neighbour(r, c):
+            arc_pair = (neigh, (r, c))
+
+            if arc_pair not in self._step_queued:
+                self._step_queue.append(arc_pair)
+                self._step_queued.add(arc_pair)
+
+        event = self._record_trace(
+            "branch",
+            cell=[r, c],
+
+            value=chosen,
+            remaining_candidates=list(candidates),
+        )
+
+        return {
+            "done": self._step_done,
+            "solved": self._step_solved,
+            "board": copy.deepcopy(self._step_board),
+            "event": event,
+        }
 
     def arc_consistency_trace(self) -> list[dict]:
         """Return a copy of the recorded AC-3 and search trace."""
