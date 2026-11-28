@@ -10,7 +10,8 @@ class SudokoSolver:
         pass
 
 
-    def is_valid_arc(self, row1, col1, row2, col2, value1, value2):
+    @staticmethod
+    def is_valid_arc( row1, col1, row2, col2, value1, value2):
         start_row1 = row1//3 * 3 
         start_col1 = col1//3 *3
 
@@ -23,6 +24,24 @@ class SudokoSolver:
             return True if value1 != value2 else False
         
         return True
+
+    @staticmethod
+    def neighbour(row, col):
+        neighbours = set()
+
+        for i in range(9):
+            neighbours.add((i, col))
+            neighbours.add((row, i))
+
+        start_row = row//3 * 3 
+        start_col = col//3 *3
+
+        for i in range(start_row, start_row+3):
+            for j in range(start_col, start_col +3):
+                neighbours.add((i, j))
+
+        neighbours.remove((row, col))
+        return neighbours
         
 
     def revise(self, row1, col1, row2, col2):
@@ -41,22 +60,6 @@ class SudokoSolver:
 
         return revised
 
-    def neighbour(self, row, col):
-        neighbours = set()
-
-        for i in range(9):
-            neighbours.add((i, col))
-            neighbours.add((row, i))
-
-        start_row = row//3 * 3 
-        start_col = col//3 *3
-
-        for i in range(start_row, start_row+3):
-            for j in range(start_col, start_col +3):
-                neighbours.add((i, j))
-
-        neighbours.remove((row, col))
-        return neighbours
 
     def arc(self, queue=None):
         if queue is None:
