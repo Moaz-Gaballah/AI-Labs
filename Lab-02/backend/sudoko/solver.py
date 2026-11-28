@@ -6,16 +6,8 @@ class SudokoSolver:
     _domain = {v: set(_domain_values) for v in _variables}
     _assigned = set()
     
-    def __init__(self, board) -> None:
-        
-        self.board = board
-
-        for i in range(9):
-            for j in range(9):
-                if board[i][j] != 0:
-                    self._domain[(i, j)] = set({self.board[i][j]})
-                    self._variables.remove((i,j))
-                    self._assigned.add((i, j))
+    def __init__(self) -> None:
+        pass
 
 
     def is_valid_arc(self, row1, col1, row2, col2, value1, value2):
@@ -91,13 +83,21 @@ class SudokoSolver:
 
         return 0,0
 
-    def solve(self) -> list[list[int]] | None:
+    def variables_setup(self, board):
+        for i in range(9):
+            for j in range(9):
+                if board[i][j] != 0:
+                    self._domain[(i, j)] = set({board[i][j]})
+                    self._variables.remove((i,j))
+                    self._assigned.add((i, j))
+
+    def _solve(self, board) -> list[list[int]] | None:
 
         if not self.arc():
             return None
 
         if len(self._assigned) == 81:
-            return self.board
+            return board
 
         i, j = self.select_var()
 
@@ -107,19 +107,23 @@ class SudokoSolver:
             self._assigned.add((i,j))
             queue = deque((neigh, (i, j)) for neigh in self.neighbour(i, j))
             self._domain[(i, j)] = set({value})
-            self.board[i][j] = value
+            board[i][j] = value
 
             if self.arc(queue):
-                result = self.solve()
+                result = self.solve(board)
 
                 if(result):
                     return result
 
-            self.board[i][j] = 0
+            board[i][j] = 0
             self._domain = {key : set(val) for key, val in backup.items()}
             self._assigned.remove((i, j))
 
         return None
+
+    def solve(self, board):
+        self.variables_setup(board)
+        self._solve(board)
 
 
     def step(self) -> dict:
