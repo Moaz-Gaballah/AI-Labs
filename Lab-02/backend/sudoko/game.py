@@ -12,13 +12,24 @@ class Sudoko:
         self.main_frame_row = [set() for _ in range(9)]
         self.main_frame_col = [set() for _ in range(9)]
 
+    def _rebuild_frames(self) -> None:
+        """Rebuild row and column tracking sets from the current board"""
+        self.main_frame_row = [set() for _ in range(9)]
+        self.main_frame_col = [set() for _ in range(9)]
+
+        for r in range(9):
+            for c in range(9):
+                val = self.board[r][c]
+
+                if val != 0:
+                    self.main_frame_row[r].add(val)
+                    self.main_frame_col[c].add(val)
+
     def generate_puzzle(self, difficulty: str) -> list[list[int]]:
         if difficulty not in self._level:
             raise ValueError("Enter a valid difficulty")
 
         level = self._level[difficulty]   #number of empty cells in each box(3 * 3)  
-
-
 
     def load_board(self, board: list[list[int]]) -> tuple[int, int] | None:
         """
@@ -45,6 +56,7 @@ class Sudoko:
         if not self.is_solvable():
             return 9, 9
 
+        return None
 
     def is_valid_placement(self, row: int, col: int, value: int) -> bool:
         """
@@ -61,6 +73,7 @@ class Sudoko:
         for i in range(start_row, start_row+3):
             if i == row:
                 continue
+
             for j in range(start_col, start_col + 3):
                 if j == col:
                     continue
@@ -70,8 +83,6 @@ class Sudoko:
 
         return True
 
-
-
     def is_solvable(self) -> bool:
         solver = SudokoSolver()
 
@@ -79,9 +90,8 @@ class Sudoko:
 
         if new_board is not None:
             return True
+
         return False
-            
 
     def to_matrix(self) -> list[list[int]]:
-
         return [row[:] for row in self.board]
