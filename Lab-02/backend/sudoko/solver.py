@@ -51,6 +51,7 @@ class SudokoSolver:
 
         for r in range(9):
             row = board[r]
+
             if not isinstance(row, list) or len(row) != 9:
                 raise ValueError(f"Row {r} must be a list of length 9.")
 
@@ -63,17 +64,23 @@ class SudokoSolver:
                     box_idx = (r // 3) * 3 + (c // 3)
                     if val in seen_rows[r] or val in seen_cols[c] or val in seen_boxes[box_idx]:
                         raise ValueError(f"Duplicate clue {val} conflicts at ({r}, {c}).")
+
                     seen_rows[r].add(val)
                     seen_cols[c].add(val)
                     seen_boxes[box_idx].add(val)
 
     def _is_solved(self) -> bool:
+        """Return True if every cell's domain has been narrowed to a single value."""
+
         return all(len(domain) == 1 for domain in self._domain.values())
 
     def _sync_board_from_domains(self, board: list[list[int]]) -> list[list[int]]:
+        """Write single-value domains back into the grid and return the updated board."""
+
         for (r, c), domain in self._domain.items():
             if len(domain) == 1:
                 board[r][c] = next(iter(domain))
+
         return board
 
     def revise(self, row1, col1, row2, col2):
@@ -100,27 +107,43 @@ class SudokoSolver:
                 for neigh in self.neighbour(*key)
             )
 
+        # Allows faster lookups instead an O(n), when checking if item in queue
+        queued = set(queue)
+
         while queue:
-            (r1, c1), (r2, c2) = queue.popleft()
+            arc_pair = queue.popleft()
+            queued.discard(arc_pair)
+
+            (r1, c1), (r2, c2) = arc_pair
 
             if self.revise(r1, c1, r2, c2):
                 if len(self._domain[(r1, c1)]) == 0:
                     return False
+
                 for neigh in self.neighbour(r1, c1):
-                    if (neigh, (r1, c1)) not in queue:
-                        queue.append((neigh, (r1, c1)))
+                    next_arc = (neigh, (r1, c1))
+
+                    if next_arc not in queued:
+                        queue.append(next_arc)
+                        queued.add(next_arc)
 
         return True
 
     def select_var(self):
+        """
+        Selecting the variable based on the MCV (MRV) criteria.
+        """
         least = 10
         var = None
+
         for key, domain in self._domain.items():
             if key in self._assigned or len(domain) <= 1:
                 continue
-            if len(domain) < least:
+
+            if len(domain) <= least:
                 least = len(domain)
                 var = key
+
         return var
 
     def variables_setup(self, board):
