@@ -37,7 +37,7 @@ class SudokoSolver:
     def revise(self, row1, col1, row2, col2):
         revised = False
 
-        for value1 in set(self._domain[(row1, col1)]):
+        for value1 in set(self._domain[(row1, col1)]): #the set here for taking a copy as we can't iterate and modify on the same object
             found = False
             for value2 in self._domain[(row2, col2)]:
                 if(self.is_valid_arc(value1, value2)):
