@@ -1,4 +1,7 @@
 from .solver import SudokoSolver
+import random
+
+
 class Sudoko:
 
     _level = {
@@ -26,10 +29,76 @@ class Sudoko:
                     self.main_frame_col[c].add(val)
 
     def generate_puzzle(self, difficulty: str) -> list[list[int]]:
-        if difficulty not in self._level:
+        """
+        Generate a solvable 9x9 Sudoku puzzle by filling a valid solved grid,
+        then clearing `level` cells per 3x3 box based on `difficulty`.
+        """
+        key = difficulty.lower() if isinstance(difficulty, str) else difficulty
+
+        if key not in self._level:
             raise ValueError("Enter a valid difficulty")
 
-        level = self._level[difficulty]   #number of empty cells in each box(3 * 3)  
+        empty_per_box = self._level[key]
+
+        # Build a varied valid grid: seed diagonal 3x3 boxes (independent) then solve
+        grid = [[0] * 9 for _ in range(9)]
+        digits = list(range(1, 10))
+
+        for box_start in (0, 3, 6):
+            nums = digits[:]
+            random.shuffle(nums)
+
+            idx = 0
+
+            for r in range(box_start, box_start + 3):
+                for c in range(box_start, box_start + 3):
+                    grid[r][c] = nums[idx]
+                    idx += 1
+
+        # Randomize candidate exploration order in solver for fresh boards each run
+        solver = SudokoSolver()
+        original_select_var = solver.select_var
+
+        def shuffled_select_var():
+            selected = original_select_var()
+
+            if selected is not None:
+                r, c = selected
+                domain_list = list(solver._domain[(r, c)])
+
+                random.shuffle(domain_list)
+                solver._domain[(r, c)] = set(domain_list)
+
+            return selected
+
+        solver.select_var = shuffled_select_var
+        solved = solver.solve([row[:] for row in grid])
+
+        if solved is None:
+            solved = SudokoSolver().solve([[0] * 9 for _ in range(9)])
+
+            if solved is None:
+                raise RuntimeError("Failed to generate a valid solved Sudoku board.")
+
+        puzzle = [row[:] for row in solved]
+
+        for box_r in range(0, 9, 3):
+            for box_c in range(0, 9, 3):
+                cells = [
+                    (r, c)
+                    for r in range(box_r, box_r + 3)
+                    for c in range(box_c, box_c + 3)
+                ]
+
+                to_clear = random.sample(cells, k=empty_per_box)
+
+                for r, c in to_clear:
+                    puzzle[r][c] = 0
+
+        self.board = [row[:] for row in puzzle]
+        self._rebuild_frames()
+
+        return self.to_matrix()
 
     def load_board(self, board: list[list[int]]) -> tuple[int, int] | None:
         """
@@ -60,7 +129,7 @@ class Sudoko:
 
     def is_valid_placement(self, row: int, col: int, value: int) -> bool:
         """
-        It checks if the input of this vlaue on this cell valid or not.
+        It checks if the input of this value on this cell valid or not.
         It checks if its row has a duplicate or its column, or the box it
         belongs to 
         """
