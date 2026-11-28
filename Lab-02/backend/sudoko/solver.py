@@ -11,19 +11,9 @@ class SudokoSolver:
 
 
     @staticmethod
-    def is_valid_arc( row1, col1, row2, col2, value1, value2):
-        start_row1 = row1//3 * 3 
-        start_col1 = col1//3 *3
+    def is_valid_arc(value1, value2):
 
-        start_row2 = row2//3 * 3 
-        start_col2 = col2//3 *3
-
-        if (row1 == row2 or col1 == col2 
-        or (start_row1 == start_row2 and start_col1 == start_col2)):
-
-            return True if value1 != value2 else False
-        
-        return True
+        return value1 != value2
 
     @staticmethod
     def neighbour(row, col):
@@ -50,7 +40,7 @@ class SudokoSolver:
         for value1 in set(self._domain[(row1, col1)]):
             found = False
             for value2 in self._domain[(row2, col2)]:
-                if(self.is_valid_arc(row1, col1, row2, col2, value1, value2)):
+                if(self.is_valid_arc(value1, value2)):
                     found = True
                     break
 
