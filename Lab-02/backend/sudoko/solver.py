@@ -9,11 +9,11 @@ class SudokoSolver:
         self.__reset_solver()
 
     @staticmethod
-    def is_valid_arc(value1, value2):
+    def is_valid_arc(value1: int, value2: int) -> bool:
         return value1 != value2
 
     @staticmethod
-    def neighbour(row, col):
+    def neighbour(row: int, col: int) -> set[tuple[int, int]]:
         neighbours = set()
 
         for i in range(9):
@@ -32,16 +32,27 @@ class SudokoSolver:
 
         return neighbours
 
-    def __reset_solver(self):
-        """
-        Resets the solver so a new board can be solved from scratch.
-        """
+    def __reset_solver(self) -> None:
+        """Reset all internal solver, trace, and step-by-step execution state."""
         self._variables = [(i, j) for i in range(9) for j in range(9)]
         self._domain = {v: set(self.DOMAIN_VALUES) for v in self._variables}
-        self._assigned = set()
+
+        self._assigned: set[tuple[int, int]] = set()
+        self._trace: list[dict] = []
+
+        # Stateful micro-step execution state
+        self._step_board: list[list[int]] | None = None
+        self._step_queue: deque[tuple[tuple[int, int], tuple[int, int]]] = deque()
+
+        self._step_queued: set[tuple[tuple[int, int], tuple[int, int]]] = set()
+        self._step_stack: list[dict] = []
+
+        self._step_done: bool = False
+        self._step_solved: bool = False
 
     @staticmethod
-    def _validate_board(board) -> None:
+    def _validate_board(board: list[list[int]]) -> None:
+        """Validate that board is a 9x9 grid of ints in 0..9 with no conflicting clues."""
         if not isinstance(board, list) or len(board) != 9:
             raise ValueError("Board must be a 9x9 grid.")
 
@@ -83,8 +94,18 @@ class SudokoSolver:
 
         return board
 
-    def revise(self, row1, col1, row2, col2):
+    def _record_trace(self, action: str, **details) -> dict:
+        """Append a structured trace event for GUI inspection and viva reporting."""
+        entry = {"step": len(self._trace) + 1, "action": action, **details}
+
+        self._trace.append(entry)
+
+        return entry
+
+    def revise(self, row1: int, col1: int, row2: int, col2: int) -> bool:
+        """Remove values from (row1, col1) that have no valid support in (row2, col2)."""
         revised = False
+        removed_values = []
 
         for value1 in set(self._domain[(row1, col1)]):
             found = False
@@ -95,11 +116,22 @@ class SudokoSolver:
 
             if not found:
                 self._domain[(row1, col1)].remove(value1)
+                removed_values.append(value1)
                 revised = True
+
+        self._record_trace(
+            "revise",
+            arc=[[row1, col1], [row2, col2]],
+            revised=revised,
+
+            removed=sorted(removed_values),
+            remaining_domain=sorted(self._domain[(row1, col1)]),
+        )
 
         return revised
 
-    def arc(self, queue=None):
+    def arc(self, queue=None) -> bool:
+        """Run AC-3 propagation until the queue is empty or a domain becomes empty."""
         if queue is None:
             queue = deque(
                 (key, neigh)
@@ -107,17 +139,17 @@ class SudokoSolver:
                 for neigh in self.neighbour(*key)
             )
 
-        # Allows faster lookups instead an O(n), when checking if item in queue
         queued = set(queue)
 
         while queue:
             arc_pair = queue.popleft()
             queued.discard(arc_pair)
-
             (r1, c1), (r2, c2) = arc_pair
 
             if self.revise(r1, c1, r2, c2):
                 if len(self._domain[(r1, c1)]) == 0:
+                    self._record_trace("contradiction", cell=[r1, c1], arc=[[r1, c1], [r2, c2]])
+
                     return False
 
                 for neigh in self.neighbour(r1, c1):
@@ -129,28 +161,23 @@ class SudokoSolver:
 
         return True
 
-    def select_var(self):
-        """
-        Selecting the variable based on the MCV (MRV) criteria.
-        """
-        least = 10
+    def select_var(self) -> tuple[int, int] | None:
+        """Select the unassigned variable with the Minimum Remaining Values (MRV)."""
+        least = float("inf")
         var = None
 
         for key, domain in self._domain.items():
             if key in self._assigned or len(domain) <= 1:
                 continue
 
-            if len(domain) <= least:
+            if len(domain) < least:
                 least = len(domain)
                 var = key
 
         return var
 
-    def variables_setup(self, board):
-        """
-        Resets internal state, validates the board, and initializes domains/assignments
-        from given clues.
-        """
+    def variables_setup(self, board: list[list[int]]) -> None:
+        """Reset state, validate board, and initialize domains and step queues."""
         self.__reset_solver()
         self._validate_board(board)
 
@@ -161,7 +188,18 @@ class SudokoSolver:
                     self._variables.remove((i, j))
                     self._assigned.add((i, j))
 
-    def _solve(self, board) -> list[list[int]] | None:
+        # Initialize step-by-step state so step() can be called right after variables_setup()
+        self._step_board = copy.deepcopy(board)
+
+        self._step_queue = deque(
+            (key, neigh)
+            for key in self._domain
+            for neigh in self.neighbour(*key)
+        )
+
+        self._step_queued = set(self._step_queue)
+
+    def _solve(self, board: list[list[int]]) -> list[list[int]] | None:
         if not self.arc():
             return None
 
@@ -169,32 +207,92 @@ class SudokoSolver:
             return self._sync_board_from_domains(board)
 
         selected = self.select_var()
+
         if selected is None:
             return None
 
         i, j = selected
         backup = copy.deepcopy(self._domain)
 
-        for value in backup[(i, j)]:
+        for value in sorted(backup[(i, j)]):
             self._assigned.add((i, j))
             queue = deque((neigh, (i, j)) for neigh in self.neighbour(i, j))
+
             self._domain[(i, j)] = {value}
             board[i][j] = value
 
+            self._record_trace("branch", cell=[i, j], value=value)
+
             if self.arc(queue):
                 result = self._solve(board)
+
                 if result:
                     return result
 
+            self._record_trace("backtrack", cell=[i, j], value=value)
             board[i][j] = 0
+
             self._domain = copy.deepcopy(backup)
             self._assigned.remove((i, j))
 
         return None
 
-    def solve(self, board):
+    def solve(self, board: list[list[int]]) -> list[list[int]] | None:
+        """Solve the provided 9x9 board using AC-3 + backtracking."""
         self.variables_setup(board)
+
         return self._solve(board)
+
+    def _rollback_step_branch(self) -> dict | None:
+        """Pop the latest search frame and advance to its next candidate value."""
+        while self._step_stack:
+            frame = self._step_stack[-1]
+
+            cell = frame["cell"]
+            r, c = cell
+
+            # Restore state before the previous guess
+            self._domain = copy.deepcopy(frame["domain_backup"])
+
+            self._assigned = set(frame["assigned_backup"])
+            self._step_board = copy.deepcopy(frame["board_backup"])
+
+            self._step_queue.clear()
+            self._step_queued.clear()
+
+            if frame["candidates"]:
+                next_val = frame["candidates"].pop(0)
+
+                self._assigned.add(cell)
+
+                self._domain[cell] = {next_val}
+                self._step_board[r][c] = next_val
+
+                for neigh in self.neighbour(r, c):
+                    arc_pair = (neigh, cell)
+
+                    if arc_pair not in self._step_queued:
+                        self._step_queue.append(arc_pair)
+                        self._step_queued.add(arc_pair)
+
+                return self._record_trace(
+                    "backtrack_branch",
+                    cell=[r, c],
+
+                    value=next_val,
+                    remaining_candidates=list(frame["candidates"]),
+                )
+
+            self._step_stack.pop()
+            self._record_trace("backtrack_exhausted", cell=[r, c])
+
+        self._step_done = True
+        self._step_solved = False
+
+        self._step_queue.clear()
+        self._step_queued.clear()
+
+        return self._record_trace("unsolvable")
 
     def step(self) -> dict:
         """
@@ -204,11 +302,8 @@ class SudokoSolver:
         pass
 
     def arc_consistency_trace(self) -> list[dict]:
-        """
-        Returns a recorded history of the algorithm actions, incorrect discoveries,
-        backtracking, etc....
-        """
-        pass
+        """Return a copy of the recorded AC-3 and search trace."""
+        return copy.deepcopy(self._trace)
 
     def hint(self, board: list[list[int]]) -> dict:
         """
