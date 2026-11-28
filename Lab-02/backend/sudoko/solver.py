@@ -1,12 +1,14 @@
 from collections import deque
 class SudokoSolver:
 
+    _variables = [(i,j) for i in range(9) for j in range(9)]
+    _domain_values = set({1, 2, 3, 4, 5, 6, 7, 8, 9})
+    _domain = {v: set(_domain_values) for v in _variables}
+    _assigned = set()
+    
     def __init__(self, board) -> None:
-        self._variables = [(i,j) for i in range(9) for j in range(9)]
-        self._domain_values = set({1, 2, 3, 4, 5, 6, 7, 8, 9})
-        self._domain = {v: set(self._domain_values) for v in self._variables}
+        
         self.board = board
-        self._assigned = set()
 
         for i in range(9):
             for j in range(9):
