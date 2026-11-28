@@ -63,7 +63,7 @@ class SudokoSolver:
                 if(len(self._domain[(r1, c1)]) == 0):
                     return False
                 for neigh in self.neighbour(r1, c1):
-                    if neigh != (r2, c2):
+                    if (neigh, (r1, c1)) not in queue:
                         queue.append((neigh, (r1, c1)))
 
         return True
