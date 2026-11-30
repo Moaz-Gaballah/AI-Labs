@@ -100,3 +100,108 @@ export function getState(): Promise<GameState> {
 export function getTreeStep(step: number): Promise<TreeStep> {
   return request<TreeStep>(`/api/game/tree/${step}`);
 }
+
+// ---------------------------------------------------------------------
+// Sudoku (Lab 2, Part B) -- same thin fetch-client pattern as above. The
+// backend's generation/solving logic isn't implemented yet (see
+// backend/sudoko/), so these calls may come back as a 501; the caller is
+// expected to show `message` from the thrown error rather than treat it
+// as a crash.
+// ---------------------------------------------------------------------
+
+export type SudokuMode = "auto" | "manual";
+export type SudokuDifficulty = "easy" | "medium" | "hard";
+
+export interface SudokuState {
+  mode: SudokuMode | null;
+  board: number[][]; // 9x9, 0 = empty
+  solved: boolean;
+  step_count: number;
+  implemented: boolean;
+  message: string | null;
+}
+
+export interface ArcTrace {
+  trace: Record<string, unknown>[];
+}
+
+export function newSudokuPuzzle(difficulty: SudokuDifficulty): Promise<SudokuState> {
+  return request<SudokuState>("/api/sudoku/new", {
+    method: "POST",
+    body: JSON.stringify({ mode: "auto", difficulty }),
+  });
+}
+
+export function loadManualSudokuBoard(board: number[][]): Promise<SudokuState> {
+  return request<SudokuState>("/api/sudoku/manual", {
+    method: "POST",
+    body: JSON.stringify({ board }),
+  });
+}
+
+export function solveSudoku(): Promise<SudokuState> {
+  return request<SudokuState>("/api/sudoku/solve", { method: "POST" });
+}
+
+export function stepSudoku(): Promise<SudokuState> {
+  return request<SudokuState>("/api/sudoku/step", { method: "POST" });
+}
+
+export function getSudokuArcTrace(): Promise<ArcTrace> {
+  return request<ArcTrace>("/api/sudoku/arc-trace");
+}
+
+// Mode 2 ("solve it yourself, with hints"): send the board exactly as the
+// user currently has it and get back a single suggested move, without the
+// rest of the board being touched.
+export interface SudokuHint {
+  implemented: boolean;
+  message: string | null;
+  row: number | null;
+  col: number | null;
+  value: number | null;
+  explanation: string | null;
+}
+
+export function getSudokuHint(board: number[][]): Promise<SudokuHint> {
+  return request<SudokuHint>("/api/sudoku/hint", {
+    method: "POST",
+    body: JSON.stringify({ board }),
+  });
+}
+
+export function getSudokuState(): Promise<SudokuState> {
+  return request<SudokuState>("/api/sudoku/state");
+}
+
+export function resetSudoku(): Promise<SudokuState> {
+  return request<SudokuState>("/api/sudoku/reset", { method: "POST" });
+}
+
+// ---------------------------------------------------------------------
+// Sudoku trace / search tree (built client-side from the flat arc
+// consistency trace emitted by the backend's /api/sudoku/step endpoint).
+// ---------------------------------------------------------------------
+
+export interface SudokuTraceNode {
+  id: number;
+  parent: number | null;
+  children: number[];
+  cell: [number, number] | null;   // [row, col] branched on, null for root
+  value: number | null;            // value tried at this branch, null for root
+  board: number[][];               // board snapshot at this node
+  outcome: "solved" | "contradiction" | "backtracked" | null;
+  remainingCandidates: number[];   // candidates left after this branch (if any)
+}
+
+export interface SudokuTraceTree {
+  nodes: SudokuTraceNode[];
+  rootId: number | null;
+  solvedNodeId: number | null;
+  favoredPath: number[];   // node ids from root to the solved node
+}
+
+export interface SudokuTraceStep {
+  board: number[][];
+  event: { action: string; [key: string]: unknown };
+}
