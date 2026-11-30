@@ -7,10 +7,10 @@ import InputHintsMode from "./sudoku/InputHintsMode";
 type SudokuModeTab = "mode1" | "mode2" | "mode3" | "mode4";
 
 const MODE_OPTIONS: { id: SudokuModeTab; label: string }[] = [
-    { id: "mode1", label: "Mode 1 \u00b7 Watch the AI solve" },
-    { id: "mode2", label: "Mode 2 \u00b7 Solve it yourself, with hints" },
-    { id: "mode3", label: "Mode 3 \u00b7 Enter a puzzle & watch AI solve" },
-    { id: "mode4", label: "Mode 4 \u00b7 Enter a puzzle & ask for hints" },
+    { id: "mode1", label: "Mode 1 \u00b7 Watch the AI solve the game" },
+    { id: "mode2", label: "Mode 2 \u00b7 Enter your board & watch AI solve" },
+    { id: "mode3", label: "Mode 3 \u00b7 Generated board \u00b7 Solve with hints" },
+    { id: "mode4", label: "Mode 4 \u00b7 Your board \u00b7 Ask for hints" },
 ];
 
 export default function SudokuPage() {
@@ -51,8 +51,8 @@ export default function SudokuPage() {
             </div>
 
             {modeTab === "mode1" && <AutoSolveMode />}
-            {modeTab === "mode2" && <InteractiveHelpMode />}
-            {modeTab === "mode3" && <ManualInputMode />}
+            {modeTab === "mode2" && <ManualInputMode />}
+            {modeTab === "mode3" && <InteractiveHelpMode />}
             {modeTab === "mode4" && <InputHintsMode />}
         </div>
     );

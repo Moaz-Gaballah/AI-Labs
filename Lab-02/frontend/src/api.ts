@@ -177,3 +177,31 @@ export function getSudokuState(): Promise<SudokuState> {
 export function resetSudoku(): Promise<SudokuState> {
   return request<SudokuState>("/api/sudoku/reset", { method: "POST" });
 }
+
+// ---------------------------------------------------------------------
+// Sudoku trace / search tree (built client-side from the flat arc
+// consistency trace emitted by the backend's /api/sudoku/step endpoint).
+// ---------------------------------------------------------------------
+
+export interface SudokuTraceNode {
+  id: number;
+  parent: number | null;
+  children: number[];
+  cell: [number, number] | null;   // [row, col] branched on, null for root
+  value: number | null;            // value tried at this branch, null for root
+  board: number[][];               // board snapshot at this node
+  outcome: "solved" | "contradiction" | "backtracked" | null;
+  remainingCandidates: number[];   // candidates left after this branch (if any)
+}
+
+export interface SudokuTraceTree {
+  nodes: SudokuTraceNode[];
+  rootId: number | null;
+  solvedNodeId: number | null;
+  favoredPath: number[];   // node ids from root to the solved node
+}
+
+export interface SudokuTraceStep {
+  board: number[][];
+  event: { action: string; [key: string]: unknown };
+}
