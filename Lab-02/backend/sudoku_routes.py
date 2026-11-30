@@ -103,7 +103,7 @@ def solve():
     """Runs the full CSP solve (arc consistency + backtracking) on the
     current session's board, for either mode."""
     if session.mode is None:
-        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")[cite: 1]
+        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")
 
     solved_board = solver.solve(copy.deepcopy(session.board))
     if solved_board is None:
@@ -121,7 +121,7 @@ def step():
     """Advances the solve by a single arc-consistency revision / backtracking
     choice, for Mode 1's 'watch the agent think' animation."""
     if session.mode is None:
-        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")[cite: 1]
+        raise HTTPException(status_code=400, detail="No puzzle loaded yet. Call /new or /manual first.")
 
     try:
         step_result = solver.step()
