@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import SudokuBoard from "../../components/SudokuBoard";
 import SudokuAnimatedBoard from "../../components/SudokuAnimatedBoard";
-import SudokuTraceTree from "../../components/SudokuTraceTree";
+import DomainInspector from "../../components/DomainInspector";
 import SudokuModeLayout from "../../components/SudokuModeLayout";
 import BoardJsonImport from "../../components/BoardJsonImport";
 import { primaryButtonStyle, secondaryButtonStyle, noticeBoxStyle } from "../../components/buttonStyles";
@@ -12,7 +12,6 @@ import {
   stepSudoku,
   type SudokuState,
 } from "../../api";
-import type { ArcTraceEvent } from "../../components/SudokuTraceTree";
 
 function emptyBoard(): number[][] {
   return Array.from({ length: 9 }, () => Array(9).fill(0));
@@ -21,11 +20,26 @@ function emptyBoard(): number[][] {
 // Same batching/caps as Mode 1's animation -- see AutoSolveMode.tsx: a real
 // solve commonly takes thousands of micro arc-revision steps, so the loop
 // batches several backend steps per redraw instead of one-at-a-time.
-const MAX_STEPS = 20000;
+// MAX_STEPS is a safety cap set far above any observed real solve
+// (measured hard puzzles have needed over 50,000 steps -- 20,000 was too
+// low and silently cut solves short before `solved` ever fired, leaving
+// the search tree empty and its indicators dark).
+const MAX_STEPS = 1_000_000;
 const PLAY_BATCH_SIZE = 12;
 const PLAY_DELAY_MS = 90;
 const FAST_FORWARD_BATCH_SIZE = 150;
 const FAST_FORWARD_DELAY_MS = 0;
+// Used only when "Animate solving" is switched off: no visual pacing is
+// needed, so steps run in much bigger batches with no delay at all.
+const INSTANT_BATCH_SIZE = 500;
+// How many batches to run between background refreshes of the domain
+// inspector's trace while a solve is in progress, so it visibly grows as
+// the search happens instead of only appearing, fully formed, once solving
+// finishes.
+const TRACE_REFRESH_EVERY_N_BATCHES = 4;
+// See AutoSolveMode.tsx: once "Play" has run this long, the loop silently
+// switches to fast-forward-style batching for the rest of the solve.
+const MAX_PLAY_ANIMATION_MS = 9000;
 
 function findChangedCell(prev: number[][], next: number[][]): { row: number; col: number } | null {
   for (let r = 0; r < 9; r++) {
@@ -42,10 +56,14 @@ export default function ManualInputMode() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [highlightCell, setHighlightCell] = useState<{ row: number; col: number } | null>(null);
-  const [trace, setTrace] = useState<ArcTraceEvent[]>([]);
+  const [trace, setTrace] = useState<Record<string, unknown>[]>([]);
+  // When off, submitting a puzzle solves it immediately on its own (no
+  // Step/Play/Fast-forward needed); when on (default), behavior is exactly
+  // as before -- the user drives the animation manually.
+  const [animate, setAnimate] = useState(true);
 
   // `boards` is a list of 9x9 board *snapshots* (number[][][]), one per
-  // solver step -- not a single board (number[][]).
+  // animation redraw -- not a single board (number[][]).
   const [boards, setBoards] = useState<number[][][]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isDone, setIsDone] = useState(false);
@@ -56,6 +74,9 @@ export default function ManualInputMode() {
   // plain closures over isPlaying/isDone/boards would go stale (the "Play"
   // button used to read the pre-click isPlaying=false and bail instantly).
   const boardsRef = useRef<number[][][]>([]);
+  // The board exactly as the user submitted it -- the domain inspector's
+  // "state 0" baseline.
+  const originalBoardRef = useRef<number[][]>(emptyBoard());
   const playingRef = useRef(false);
   const doneRef = useRef(false);
   const cancelledRef = useRef(false);
@@ -92,19 +113,36 @@ export default function ManualInputMode() {
   const loadTrace = async () => {
     try {
       const data = await getSudokuArcTrace();
-      setTrace(Array.isArray(data.trace) ? (data.trace as ArcTraceEvent[]) : []);
+      setTrace(Array.isArray(data.trace) ? (data.trace as Record<string, unknown>[]) : []);
     } catch {
       setNotice("Solver finished, but the trace could not be loaded.");
     }
   };
 
-  const runLoop = async (delayMs: number, batchSize: number) => {
+  // See AutoSolveMode.tsx for the full rationale. `updateUI` controls
+  // whether the visible board/status are refreshed on every batch (true,
+  // for Play/Fast-forward) or only once, right at the end (false, for the
+  // instant "animation off" solve) -- the solving itself is identical
+  // either way, only how much of it the user watches happen differs.
+  const runLoop = async (delayMs: number, batchSize: number, updateUI: boolean = true) => {
     let steps = 0;
     let failed = false;
+    let batchesSinceTraceRefresh = 0;
+    let finalState: SudokuState | null = null;
+    const loopStart = performance.now();
+    let effectiveDelayMs = delayMs;
+    let effectiveBatchSize = batchSize;
+    let sped = false;
+
     while (playingRef.current && !doneRef.current && !cancelledRef.current && steps < MAX_STEPS && !failed) {
+      if (!sped && delayMs > 0 && performance.now() - loopStart > MAX_PLAY_ANIMATION_MS) {
+        effectiveDelayMs = FAST_FORWARD_DELAY_MS;
+        effectiveBatchSize = FAST_FORWARD_BATCH_SIZE;
+        sped = true;
+      }
       let latest: SudokuState | null = null;
       let batchCount = 0;
-      for (let i = 0; i < batchSize && steps < MAX_STEPS; i++) {
+      for (let i = 0; i < effectiveBatchSize && steps < MAX_STEPS; i++) {
         try {
           latest = await stepSudoku();
           steps += 1;
@@ -118,16 +156,36 @@ export default function ManualInputMode() {
       }
       if (batchCount > 0) setMicroSteps((n) => n + batchCount);
       if (latest) {
-        setState(latest); // keep `state.solved` in sync for the status line
-        pushBoard(latest.board);
+        finalState = latest;
+        if (updateUI) {
+          setState(latest); // keep `state.solved` in sync for the status line
+          pushBoard(latest.board);
+        }
         setDone(!!latest.solved);
         if (latest.solved) break;
       }
-      if (!failed && delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      batchesSinceTraceRefresh += 1;
+      if (updateUI && batchesSinceTraceRefresh >= TRACE_REFRESH_EVERY_N_BATCHES) {
+        batchesSinceTraceRefresh = 0;
+        // Fire-and-forget: lets the domain inspector visibly grow while the
+        // solve is still running, instead of only appearing, fully formed,
+        // once it finishes.
+        void loadTrace();
+      }
+      if (!failed && effectiveDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, effectiveDelayMs));
     }
+
     if (steps >= MAX_STEPS && !doneRef.current) {
-      setNotice(`Stopped after ${MAX_STEPS} steps (safety limit) without reaching a solved board.`);
+      setNotice(`Stopped after ${MAX_STEPS.toLocaleString()} steps (safety limit) without reaching a solved board.`);
     }
+
+    if (!updateUI && finalState) {
+      // The instant ("animation off") solve withheld every intermediate
+      // redraw -- reveal the final board/status now that solving is done.
+      setState(finalState);
+      pushBoard(finalState.board);
+    }
+
     setPlaying(false);
     if (doneRef.current) void loadTrace();
   };
@@ -165,11 +223,13 @@ export default function ManualInputMode() {
     resetAnimationState();
   };
 
-  // Only loads/validates the board -- it deliberately does NOT also
-  // auto-start the solve. See AutoSolveMode.tsx: keeping `busy` true for
-  // the whole animated run disables Step/Play/Fast-forward for its entire
-  // duration, making them unreachable. The user presses Play/Step/Fast
-  // forward themselves once the board is loaded.
+  // Loads/validates the board. When "Animate solving" is on (the
+  // default), it deliberately does NOT also auto-start the solve. See
+  // AutoSolveMode.tsx: keeping `busy` true for the whole animated run
+  // disables Step/Play/Fast-forward for its entire duration, making them
+  // unreachable -- so instead the user presses Play/Step/Fast-forward
+  // themselves once the board is loaded. When "Animate solving" is off,
+  // the board solves itself immediately, with no further action needed.
   const submitAndSolve = async () => {
     setBusy(true);
     setNotice(null);
@@ -178,6 +238,11 @@ export default function ManualInputMode() {
       const loaded = await loadManualSudokuBoard(board);
       setState(loaded);
       pushBoard(board); // show the input board before any steps
+      originalBoardRef.current = board; // domain inspector's state-0 baseline
+      if (!animate) {
+        setPlaying(true);
+        void runLoop(0, INSTANT_BATCH_SIZE, false);
+      }
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Request failed.");
     } finally {
@@ -194,7 +259,7 @@ export default function ManualInputMode() {
       pushBoard(next.board);
       setDone(!!next.solved);
       setMicroSteps((n) => n + 1);
-      if (next.solved) void loadTrace();
+      void loadTrace();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Request failed.");
     }
@@ -238,6 +303,17 @@ export default function ManualInputMode() {
       </p>
 
       <BoardJsonImport onLoad={handleImport} onError={setNotice} disabled={busy || isPlaying || isDone} />
+
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--muted)" }}>
+        <input
+          type="checkbox"
+          checked={animate}
+          onChange={(e) => setAnimate(e.target.checked)}
+          disabled={busy || isPlaying}
+        />
+        Animate solving step by step
+      </label>
+
       <button disabled={busy || isPlaying} onClick={submitAndSolve} style={primaryButtonStyle(busy || isPlaying)}>
         Submit puzzle
       </button>
@@ -247,23 +323,23 @@ export default function ManualInputMode() {
 
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <button
-          disabled={busy || isDone || boards.length === 0}
+          disabled={busy || isDone || boards.length === 0 || !animate || isPlaying}
           onClick={handleStep}
-          style={secondaryButtonStyle(busy || isDone || boards.length === 0)}
+          style={secondaryButtonStyle(busy || isDone || boards.length === 0 || !animate || isPlaying)}
         >
           Step
         </button>
         <button
-          disabled={busy || isDone || boards.length === 0}
+          disabled={busy || isDone || boards.length === 0 || !animate}
           onClick={handlePlayPause}
-          style={secondaryButtonStyle(busy || isDone || boards.length === 0)}
+          style={secondaryButtonStyle(busy || isDone || boards.length === 0 || !animate)}
         >
           {isPlaying ? "Pause" : "Play"}
         </button>
         <button
-          disabled={busy || isDone || boards.length === 0}
+          disabled={busy || isDone || boards.length === 0 || !animate}
           onClick={handleFastForward}
-          style={secondaryButtonStyle(busy || isDone || boards.length === 0)}
+          style={secondaryButtonStyle(busy || isDone || boards.length === 0 || !animate)}
         >
           Fast forward
         </button>
@@ -273,8 +349,17 @@ export default function ManualInputMode() {
 
       {boards.length > 0 && (
         <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 10 }}>
-          Status: {isDone ? (state?.solved ? "Solved" : "No solution") : isPlaying ? "Solving…" : "Loaded"} &nbsp;|&nbsp;
-          Micro-steps run: {microSteps}
+          Status:{" "}
+          {isDone
+            ? state?.solved
+              ? "Solved"
+              : "No solution"
+            : isPlaying
+              ? !animate
+                ? "Solving automatically…"
+                : "Solving…"
+              : "Loaded"}{" "}
+          &nbsp;|&nbsp; Micro-steps run: {microSteps}
         </div>
       )}
     </>
@@ -282,12 +367,13 @@ export default function ManualInputMode() {
 
   const sidePanel = boards.length > 0 && (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minHeight: "400px" }}>
-      <h3 style={{ margin: "0 0 6px", fontSize: 16, color: "var(--blue-dark)" }}>Search tree</h3>
+      <h3 style={{ margin: "0 0 6px", fontSize: 16, color: "var(--blue-dark)" }}>Domain inspector</h3>
       <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>
-        Arc-consistency + backtracking search tree. Circular nodes are branch
-        decisions; the highlighted path is the solution.
+        Each state is one guess; click a cell for its domain, peers, and
+        cancellation history. Step through the arc queue that guess
+        triggered, or scrub back to any earlier state.
       </p>
-      <SudokuTraceTree boards={boards} trace={trace} />
+      <DomainInspector trace={trace} originalBoard={originalBoardRef.current} />
     </div>
   );
 

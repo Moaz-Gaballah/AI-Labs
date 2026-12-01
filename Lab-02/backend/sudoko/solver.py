@@ -80,6 +80,14 @@ class SudokoSolver:
                     seen_cols[c].add(val)
                     seen_boxes[box_idx].add(val)
 
+    def _domain_snapshot(self) -> list[list[list[int]]]:
+        """Return a 9x9 grid of sorted remaining-candidate lists (JSON-friendly),
+        used to embed a full domain snapshot in `branch`/`backtrack_branch`
+        trace events -- this is what lets the frontend reconstruct exact
+        state at any past branch point without having to replay every
+        backtrack's silent domain restoration itself."""
+        return [[sorted(self._domain[(r, c)]) for c in range(9)] for r in range(9)]
+
     def _is_solved(self) -> bool:
         """Return True if every cell's domain has been narrowed to a single value."""
 
@@ -204,7 +212,10 @@ class SudokoSolver:
             return None
 
         if self._is_solved():
-            return self._sync_board_from_domains(board)
+            solved_board = self._sync_board_from_domains(board)
+            self._record_trace("solved", board=copy.deepcopy(solved_board))
+
+            return solved_board
 
         selected = self.select_var()
 
@@ -221,7 +232,13 @@ class SudokoSolver:
             self._domain[(i, j)] = {value}
             board[i][j] = value
 
-            self._record_trace("branch", cell=[i, j], value=value)
+            self._record_trace(
+                "branch",
+                cell=[i, j],
+                value=value,
+                board=copy.deepcopy(board),
+                domain=self._domain_snapshot(),
+            )
 
             if self.arc(queue):
                 result = self._solve(board)
@@ -281,6 +298,8 @@ class SudokoSolver:
 
                     value=next_val,
                     remaining_candidates=list(frame["candidates"]),
+                    board=copy.deepcopy(self._step_board),
+                    domain=self._domain_snapshot(),
                 )
 
             self._step_stack.pop()
@@ -341,7 +360,7 @@ class SudokoSolver:
                 self._step_done = True
 
                 self._step_solved = True
-                event = self._record_trace("solved")
+                event = self._record_trace("solved", board=copy.deepcopy(self._step_board))
 
             return {
                 "done": self._step_done,
@@ -357,7 +376,7 @@ class SudokoSolver:
             self._step_done = True
             self._step_solved = True
 
-            event = self._record_trace("solved")
+            event = self._record_trace("solved", board=copy.deepcopy(self._step_board))
 
             return {
                 "done": True,
@@ -413,6 +432,8 @@ class SudokoSolver:
 
             value=chosen,
             remaining_candidates=list(candidates),
+            board=copy.deepcopy(self._step_board),
+            domain=self._domain_snapshot(),
         )
 
         return {
