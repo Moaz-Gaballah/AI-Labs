@@ -10,6 +10,7 @@ import {
   loadManualSudokuBoard,
   resetSudoku,
   stepSudoku,
+  solveSudoku,
   type SudokuState,
 } from "../../api";
 
@@ -254,7 +255,7 @@ export default function ManualInputMode() {
     if (doneRef.current) return;
     setNotice(null);
     try {
-      const next = await stepSudoku();
+      const next = await solveSudoku();
       setState(next); // keep `state.solved` in sync for the status line
       pushBoard(next.board);
       setDone(!!next.solved);
